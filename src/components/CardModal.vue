@@ -90,6 +90,14 @@
             </div>
 
             <div class="field">
+              <label>{{ t('contentKind.label') }} <span class="field-hint">({{ t('common.optional') }})</span></label>
+              <select v-model="form.contentKind" data-testid="content-kind-select">
+                <option value="">{{ t('contentKind.none') }}</option>
+                <option v-for="k in CONTENT_KINDS" :key="k" :value="k">{{ t(`contentKind.${k}`) }}</option>
+              </select>
+            </div>
+
+            <div class="field">
               <label>{{ t('cardModal.tagsLabel') }} <span class="field-hint">({{ t('common.commaSeparated') }})</span></label>
               <input v-model="form.tagsRaw" type="text" :placeholder="t('cardModal.tagsPlaceholder')" />
             </div>
@@ -155,6 +163,7 @@ import { resizeToJpegDataUrl, IMAGE_TYPES } from '../utils/imageResize.js'
 import { useToast } from '../composables/useToast.js'
 import { t } from '../i18n.js'
 import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
+import { CONTENT_KINDS, cardKind, kindPayload } from '../contentKind.js'
 
 const CARD_TYPES = computed(() => [
   {
@@ -259,6 +268,7 @@ const form = reactive({
   tagsRaw:     parseTags(props.card?.tags ?? []).filter(tTag => !tTag.startsWith('_')).join(', '),
   folderId:    String(props.card?.folder_id ?? props.defaultFolderId ?? ''),
   isPrivate:   isCardPrivate(props.card),
+  contentKind: cardKind(props.card) ?? '',
 })
 
 const saving           = ref(false)
@@ -397,6 +407,9 @@ async function fetchMeta() {
         selectedTypeKey.value = data.type
       }
       if (data.price && !form.price.trim()) form.price = data.price
+      // The AI (or a stored card) suggests a kind; the user's choice wins.
+      const suggestedKind = cardKind(data)
+      if (suggestedKind && !form.contentKind) form.contentKind = suggestedKind
       // Already on Sphir: stored info only fills what the page left empty
       const known = data.already_on_sphir && Number(data.already_on_sphir.count) > 0 ? data.already_on_sphir : null
       alreadyOnSphir.value = known
@@ -448,6 +461,7 @@ async function save() {
       price:       form.price.trim(),
       folder_id:   form.folderId || undefined,
       ...privatePayload(form.isPrivate),
+      ...kindPayload(form.contentKind),
     }
     let result
     if (isEdit.value) {

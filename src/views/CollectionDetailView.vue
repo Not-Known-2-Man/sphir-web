@@ -54,6 +54,10 @@
           <!-- Search + add -->
           <div class="col-search-row">
             <input v-model="searchCards" class="cards-search-pill" type="text" :placeholder="t('colDetail.searchCards')" />
+            <select v-if="presentKinds.length" v-model="kindFilter" class="cards-search-pill kind-filter" :aria-label="t('contentKind.label')" data-testid="content-kind-filter">
+              <option value="">{{ t('contentKind.all') }}</option>
+              <option v-for="k in presentKinds" :key="k" :value="k">{{ t(`contentKind.${k}`) }}</option>
+            </select>
             <button class="btn-pill-add" @click="openCardModal(null)">{{ t('colDetail.addCard') }}</button>
           </div>
         </header>
@@ -65,7 +69,7 @@
         </div>
 
         <!-- ── Empty ──────────────────────────────────────────── -->
-        <div v-else-if="filteredCards.length === 0 && searchCards" class="state-empty">
+        <div v-else-if="filteredCards.length === 0 && (searchCards || kindFilter)" class="state-empty">
           <div class="state-empty-icon">🔎</div>
           <p>{{ t('colDetail.noSearchMatch') }}</p>
         </div>
@@ -107,6 +111,7 @@
               <!-- ② Category: 12px uppercase #8A7A5E -->
               <div class="biz-category">{{ cardCategory(card) }}</div>
               <CardLockBadge :card="card" class="biz-lock" />
+              <CardKindBadge :card="card" class="biz-kind" />
 
               <!-- ③ Title (User Content - not translated) -->
               <div class="biz-title">{{ card.title }}</div>
@@ -218,7 +223,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchCollections, fetchAllCards, deleteCollection, deleteCard } from '../api.js'
 import { store } from '../store.js'
@@ -228,6 +233,8 @@ import CardModal        from '../components/CardModal.vue'
 import ConfirmDialog    from '../components/ConfirmDialog.vue'
 import CardDetailModal  from '../components/CardDetailModal.vue'
 import CardLockBadge    from '../components/CardLockBadge.vue'
+import CardKindBadge    from '../components/CardKindBadge.vue'
+import { kindsPresent, filterByKind } from '../contentKind.js'
 import { TYPE_EMOJI, typeLabel, parseTags, visibleTags, cardPrice, cardInFolder } from '../cardTypes.js'
 import { t, formatDate } from '../i18n.js'
 
@@ -253,10 +260,16 @@ const confirmCardId       = ref(null)
 const deletingCol         = ref(false)
 const deletingCardId      = ref(null)
 
+const kindFilter   = ref('')
+const presentKinds = computed(() => kindsPresent(cards.value))
+// A kind that no card has any more falls back to "All".
+watch(presentKinds, (kinds) => { if (kindFilter.value && !kinds.includes(kindFilter.value)) kindFilter.value = '' })
+
 const filteredCards = computed(() => {
-  if (!searchCards.value) return cards.value
+  const byKind = filterByKind(cards.value, kindFilter.value)
+  if (!searchCards.value) return byKind
   const q = searchCards.value.toLowerCase()
-  return cards.value.filter(c =>
+  return byKind.filter(c =>
     c.title?.toLowerCase().includes(q) ||
     c.description?.toLowerCase().includes(q) ||
     c.website?.toLowerCase().includes(q)
@@ -477,6 +490,8 @@ async function doDeleteCard(id) {
   flex-shrink: 0;
 }
 .biz-lock { margin: 8px 20px 0; }
+.biz-kind { margin: 8px 20px 0; }
+.kind-filter { width: auto; cursor: pointer; }
 
 /* ③ Title */
 .biz-title {

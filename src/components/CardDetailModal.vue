@@ -23,6 +23,7 @@
           <!-- Category -->
           <div v-if="category" class="detail-category">{{ category }}</div>
           <CardLockBadge :card="card" />
+          <CardKindBadge :card="card" class="detail-kind" />
 
           <!-- Title (User Content - not translated) -->
           <h2 class="detail-title">{{ card.title }}</h2>
@@ -139,6 +140,7 @@ import { ref, computed } from 'vue'
 import { setCardFolders } from '../api.js'
 import { typeLabel, parseTags, cardPrice, cardFolderIds } from '../cardTypes.js'
 import CardLockBadge from './CardLockBadge.vue'
+import CardKindBadge from './CardKindBadge.vue'
 import { t, formatDate } from '../i18n.js'
 
 const props = defineProps({
@@ -268,6 +270,7 @@ function normalizeUrl(url) {
   text-transform: uppercase; letter-spacing: .08em;
   color: #8A7A5E; margin-bottom: 10px;
 }
+.detail-kind { margin: 0 0 10px 8px; }
 
 /* Title */
 .detail-title {

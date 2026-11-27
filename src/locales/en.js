@@ -66,6 +66,23 @@ export default {
   'cardType.screenshot': 'SCREENSHOT',
   'cardType.contact': 'CONTACT',
 
+  // Content kind (contentKind.js): second label, filter and select
+  'contentKind.book': 'Book',
+  'contentKind.podcast': 'Podcast',
+  'contentKind.academic_paper': 'Academic paper',
+  'contentKind.article': 'Article',
+  'contentKind.video': 'Video',
+  'contentKind.course': 'Course',
+  'contentKind.tool': 'Tool/App',
+  'contentKind.news': 'News',
+  'contentKind.recipe': 'Recipe',
+  'contentKind.event': 'Event',
+  'contentKind.place': 'Place',
+  'contentKind.other': 'Other',
+  'contentKind.all': 'All',
+  'contentKind.none': 'None',
+  'contentKind.label': 'Content kind',
+
   // Card Type Selector Modal (CardModal.vue step 1)
   'cardTypeSelector.title': 'Select Card Type',
   'cardTypeSelector.subtitle': 'The Card Type is the category that the subject of the card best fits into. For example, to save an online article in a card, choose "Text" Card Type below. Click {link} to learn more about creating cards.',
