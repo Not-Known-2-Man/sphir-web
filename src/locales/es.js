@@ -319,6 +319,25 @@ export default {
   'colView.websitePlaceholder': 'https://ejemplo.com',
   'colView.tagsPlaceholder': 'diseño, herramientas, lectura',
 
+  // Share dialog (ShareDialog.vue) and public page (PublicShareView.vue)
+  'share.title': 'Compartir enlace',
+  'share.copied': 'Enlace copiado',
+  'share.failed': 'No se pudo crear el enlace',
+  'share.privateCollection': 'Esta colección es privada. Hazla pública para que cualquiera con el enlace pueda verla junto con sus tarjetas desbloqueadas.',
+  'share.privateCard': 'Esta tarjeta está bloqueada. Desbloquéala para que cualquiera con el enlace pueda verla.',
+  'share.privateCardOpensCollection': 'Esta tarjeta es privada. Al hacerla pública se desbloquea y la colección "{name}" también pasa a ser pública, así que sus otras tarjetas desbloqueadas también se verán.',
+  'share.makePublic': 'Hacer pública y copiar enlace',
+  'share.copyPrompt': 'Copia este enlace para compartirlo:',
+  'share.copy': 'Copiar',
+  'publicShare.sharedBy': 'Compartido por {name}',
+  'publicShare.join': 'Únete a Sphir',
+  'publicShare.joinPitch': 'Guarda y organiza en tarjetas y colecciones lo que encuentras en internet.',
+  'publicShare.notFound': 'Este enlace no está disponible',
+  'publicShare.notFoundHint': 'Puede que lo hayan hecho privado o lo hayan borrado.',
+  'publicShare.error': 'No se pudo cargar este enlace. Inténtalo de nuevo.',
+  'publicShare.cardCountOne': '1 tarjeta',
+  'publicShare.cardCount': '{count} tarjetas',
+
   // API & Utils
   'api.sessionExpired': 'La sesión caducó. Por favor inicia sesión de nuevo.',
   'api.genericError': 'Error {status}',

@@ -319,6 +319,25 @@ export default {
   'colView.websitePlaceholder': 'https://example.com',
   'colView.tagsPlaceholder': 'design, tools, reading',
 
+  // Share dialog (ShareDialog.vue) and public page (PublicShareView.vue)
+  'share.title': 'Share link',
+  'share.copied': 'Link copied',
+  'share.failed': 'Could not create the link',
+  'share.privateCollection': 'This collection is private. Make it public so anyone with the link can see it and its unlocked cards.',
+  'share.privateCard': 'This card is locked. Unlock it so anyone with the link can see it.',
+  'share.privateCardOpensCollection': 'This card is private. Making it public unlocks it and makes the collection "{name}" public too, so its other unlocked cards become visible as well.',
+  'share.makePublic': 'Make public and copy link',
+  'share.copyPrompt': 'Copy this link to share it:',
+  'share.copy': 'Copy',
+  'publicShare.sharedBy': 'Shared by {name}',
+  'publicShare.join': 'Join Sphir',
+  'publicShare.joinPitch': 'Save and organize what you find online into cards and collections.',
+  'publicShare.notFound': 'This link is not available',
+  'publicShare.notFoundHint': 'It may have been made private or removed.',
+  'publicShare.error': 'Could not load this link. Try again.',
+  'publicShare.cardCountOne': '1 card',
+  'publicShare.cardCount': '{count} cards',
+
   // API & Utils
   'api.sessionExpired': 'Session expired. Please sign in again.',
   'api.genericError': 'Error {status}',
