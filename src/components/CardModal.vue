@@ -43,7 +43,16 @@
                 </button>
                 <span v-if="uploading" class="field-hint">{{ uploadStageText }}</span>
                 <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onFilePicked" />
+                <button v-if="canScreenshot" class="btn btn-ghost" type="button"
+                  :disabled="uploading || ocrBusy" data-testid="screenshot-btn" @click="shotInput?.click()">
+                  <span v-if="ocrBusy" class="spinner"></span>
+                  <span v-else>{{ t('cardModal.screenshotBtn') }}</span>
+                </button>
+                <span v-if="ocrBusy" class="field-hint">{{ ocrStage === 'ai' ? t('cardModal.screenshotAnalyzing') : t('cardModal.screenshotReading') }}</span>
+                <input v-if="canScreenshot" ref="shotInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onShotPicked" />
               </div>
+              <span v-if="canScreenshot" class="field-hint">{{ t('cardModal.screenshotHint') }}</span>
+              <span v-if="ocrMessage" class="field-hint-err">{{ ocrMessage }}</span>
               <span v-if="uploadError" class="field-hint-err">{{ uploadError }}</span>
             </div>
 
@@ -91,7 +100,7 @@
 
             <div class="field">
               <label>{{ t('contentKind.label') }} <span class="field-hint">({{ t('common.optional') }})</span></label>
-              <select v-model="form.contentKind" data-testid="content-kind-select">
+              <select v-model="form.contentKind" data-testid="content-kind-select" @change="kindTouched = true">
                 <option value="">{{ t('contentKind.none') }}</option>
                 <option v-for="k in CONTENT_KINDS" :key="k" :value="k">{{ t(`contentKind.${k}`) }}</option>
               </select>
@@ -158,12 +167,14 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
-import { createCard, updateCard, fetchCollections, createCollection, previewUrl, uploadImage } from '../api.js'
+import { createCard, updateCard, fetchCollections, createCollection, previewUrl, uploadImage, cardFromText } from '../api.js'
 import { resizeToJpegDataUrl, IMAGE_TYPES } from '../utils/imageResize.js'
 import { useToast } from '../composables/useToast.js'
 import { t } from '../i18n.js'
 import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
 import { CONTENT_KINDS, cardKind, kindPayload } from '../contentKind.js'
+import { store } from '../store.js'
+import { firstLine, mergeScreenshotAI } from '../screenshotAI.js'
 
 const CARD_TYPES = computed(() => [
   {
@@ -338,6 +349,62 @@ async function addImage(file) {
     uploading.value = false
     uploadStage.value = ''
   }
+}
+
+// ── Screenshot: OCR in the browser (Tesseract.js, lazy) → AI from the text ──
+const canScreenshot = computed(() => !isEdit.value && !store.isGuest)
+const shotInput  = ref(null)
+const ocrBusy    = ref(false)
+const ocrStage   = ref('')      // 'ocr' | 'ai'
+const ocrMessage = ref('')
+const kindTouched = ref(false)
+let shotRun = 0                 // a late answer for an older screenshot is ignored
+
+async function runOcr(file) {
+  const { recognize } = await import('tesseract.js')
+  const { data } = await recognize(file, 'eng+spa')
+  return (data?.text || '').trim()
+}
+
+async function addScreenshot(file) {
+  if (!file || ocrBusy.value || uploading.value) return
+  ocrMessage.value = ''
+  if (!IMAGE_TYPES.includes(file.type)) { ocrMessage.value = t('cardModal.imageTypeError'); return }
+  const run = ++shotRun
+  if (!selectedTypeKey.value) selectedTypeKey.value = 'media'
+  if (step.value === 1) step.value = 2
+  ocrBusy.value = true; ocrStage.value = 'ocr'
+  const saveImage = addImage(file)          // the screenshot is also the card image
+  try {
+    const text = await runOcr(file)
+    if (run !== shotRun) return
+    if (!text) { ocrMessage.value = t('cardModal.screenshotNone'); return }
+    const ocr = { title: firstLine(text), description: text }
+    form.title = ocr.title; form.description = ocr.description
+    kindTouched.value = false
+    ocrStage.value = 'ai'
+    let ai = null
+    try { ai = await cardFromText(text) } catch { ai = null }   // AI failure: keep the OCR result
+    if (run !== shotRun) return
+    const merged = mergeScreenshotAI({
+      current: { title: form.title, description: form.description, contentKind: form.contentKind, folderId: form.folderId },
+      ocr, kindTouched: kindTouched.value, ai, collections: allCollections.value,
+    })
+    form.title = merged.title; form.description = merged.description
+    form.contentKind = merged.contentKind; form.folderId = merged.folderId
+    filledByAi.value = ai?.ai === true
+  } catch (e) {
+    if (run === shotRun) ocrMessage.value = t('cardModal.screenshotErr', { error: e?.message || 'unknown error' })
+  } finally {
+    await saveImage
+    if (run === shotRun) { ocrBusy.value = false; ocrStage.value = '' }
+  }
+}
+
+function onShotPicked(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  addScreenshot(file)
 }
 
 function onFilePicked(e) {
