@@ -87,6 +87,8 @@ export default {
   'cardTypeSelector.title': 'Selecciona el tipo de tarjeta',
   'cardTypeSelector.subtitle': 'El tipo de tarjeta es la categoría en la que mejor encaja el contenido. Por ejemplo, para guardar un artículo en línea, elige "Texto" abajo. Haz clic {link} para aprender más sobre cómo crear tarjetas.',
   'cardTypeSelector.here': 'aquí',
+  'cardTypeSelector.screenshot': 'Captura',
+  'cardTypeSelector.screenshotDesc': 'Elige una captura de pantalla y la IA llena la tarjeta por ti',
 
   // Card Types Modal Labels & Descriptions (CardModal.vue)
   'cardTypes.article.label': 'Artículo',
