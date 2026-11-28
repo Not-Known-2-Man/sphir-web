@@ -91,7 +91,7 @@
                   <div class="sphir-name">{{ col.name }}</div>
                   <div v-if="col.description" class="sphir-desc">{{ col.description }}</div>
                   <div class="sphir-share-row" @click.prevent.stop>
-                    <button class="share-btn" :title="t('common.share')" @click.prevent.stop>
+                    <button class="share-btn" :title="t('common.share')" @click.prevent.stop="shareTarget = col">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
                         <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
@@ -164,7 +164,7 @@
               <div class="sphir-name">{{ col.name }}</div>
               <div v-if="col.description" class="sphir-desc">{{ col.description }}</div>
               <div class="sphir-share-row" @click.prevent.stop>
-                <button class="share-btn" :title="t('common.share')" @click.prevent.stop>
+                <button class="share-btn" :title="t('common.share')" @click.prevent.stop="shareTarget = col">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
                     <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
@@ -203,6 +203,13 @@
       @saved="onCardSaved"
       @cancel="cardModalOpen = false"
     />
+    <ShareDialog
+      v-if="shareTarget"
+      kind="collection"
+      :item="shareTarget"
+      @changed="loadCollections"
+      @close="shareTarget = null"
+    />
     <ConfirmDialog
       v-if="confirmTarget"
       :message="t('dashboard.deleteSphirConfirm')"
@@ -223,6 +230,7 @@ import { useToast } from '../composables/useToast.js'
 import CollectionModal  from '../components/CollectionModal.vue'
 import CardModal        from '../components/CardModal.vue'
 import ConfirmDialog    from '../components/ConfirmDialog.vue'
+import ShareDialog      from '../components/ShareDialog.vue'
 import CardDetailModal  from '../components/CardDetailModal.vue'
 import CardLockBadge    from '../components/CardLockBadge.vue'
 import CardKindBadge    from '../components/CardKindBadge.vue'
@@ -257,6 +265,7 @@ const openMenuId           = ref(null)
 const allCards             = ref([])
 const loadingUncat         = ref(false)
 const detailCard           = ref(null)
+const shareTarget          = ref(null)
 
 // The local API only returns Sphirs the user created, so "Joined by Me" is always empty.
 const filteredCollections = computed(() => {

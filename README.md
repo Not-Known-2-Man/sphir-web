@@ -26,9 +26,19 @@ All `/api` requests are proxied to `http://localhost:3000` by Vite, so no CORS i
 
 | Route | Page |
 |-------|------|
-| `/login` | Sign in (email + password) |
+| `/login` | Sign in (email + password); `?mode=signup` opens Sign Up |
 | `/` | Dashboard — collection grid |
 | `/c/:id` | Collection detail — cards list |
+| `/s/:token` | Public share page — read-only card or collection, no login |
+
+### Share link
+
+Share (dashboard collections, the collection header, the card detail) copies `<origin>/s/<token>`.
+A private item first opens a dialog with "Make public and copy link": a collection becomes public; a
+card is unlocked, and when none of its collections is public its primary collection becomes public
+too (the dialog names it). The public page shows only what others may see (unlocked cards in public
+collections), the owner as "Shared by Saul D.", and "Join Sphir". Making the item private again breaks
+the link.
 
 ## API endpoints used
 
@@ -37,6 +47,8 @@ All `/api` requests are proxied to `http://localhost:3000` by Vite, so no CORS i
 | `POST` | `/api/v1/auth/sign_in` | Authenticate |
 | `GET` | `/api/v1/folders` | List collections |
 | `GET` | `/api/v1/users/get_businesses` | List all cards |
+| `POST` | `/api/v1/share` | Get (or create) an item's share token; optionally make it public |
+| `GET` | `/api/v1/public/:token` | Public share page data (no auth) |
 
 Auth token is stored in `localStorage` (`sphir_token` + `sphir_uid`) and sent as `Authorization: Bearer <token>` + `uid: <uid>` on every authenticated request.
 
