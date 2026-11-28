@@ -87,6 +87,8 @@ export default {
   'cardTypeSelector.title': 'Select Card Type',
   'cardTypeSelector.subtitle': 'The Card Type is the category that the subject of the card best fits into. For example, to save an online article in a card, choose "Text" Card Type below. Click {link} to learn more about creating cards.',
   'cardTypeSelector.here': 'here',
+  'cardTypeSelector.screenshot': 'Screenshot',
+  'cardTypeSelector.screenshotDesc': 'Pick a screenshot and AI fills in the card for you',
 
   // Card Types Modal Labels & Descriptions (CardModal.vue)
   'cardTypes.article.label': 'Article',

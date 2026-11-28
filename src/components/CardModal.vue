@@ -13,6 +13,13 @@
             </p>
           </div>
           <div class="type-rows">
+            <div v-if="canScreenshot" class="type-row">
+              <button class="type-pill type-pill-shot" data-testid="type-screenshot-btn" @click="shotInputStart?.click()">
+                {{ t('cardTypeSelector.screenshot') }}
+              </button>
+              <span class="type-row-desc">{{ t('cardTypeSelector.screenshotDesc') }}</span>
+              <input ref="shotInputStart" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onShotPicked" />
+            </div>
             <div v-for="tItem in CARD_TYPES" :key="tItem.key" class="type-row">
               <button class="type-pill" @click="pickType(tItem.key)">{{ tItem.label }}</button>
               <span class="type-row-desc">{{ tItem.desc }}</span>
@@ -354,6 +361,7 @@ async function addImage(file) {
 // ── Screenshot: OCR in the browser (Tesseract.js, lazy) → AI from the text ──
 const canScreenshot = computed(() => !isEdit.value && !store.isGuest)
 const shotInput  = ref(null)
+const shotInputStart = ref(null)   // same picker, offered on the type step
 const ocrBusy    = ref(false)
 const ocrStage   = ref('')      // 'ocr' | 'ai'
 const ocrMessage = ref('')
@@ -595,6 +603,7 @@ async function save() {
   transition: border-color .15s, color .15s;
   white-space: nowrap;
 }
+.type-pill-shot { border-color: #8A7A5E; color: #8A7A5E; }
 .type-pill:hover {
   border-color: #8A7A5E;
   color: #8A7A5E;
