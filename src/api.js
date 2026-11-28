@@ -93,6 +93,11 @@ export const setCardFolders = (id, folderIds) =>
 export const uploadImage = (dataUrl) =>
   req('/images', { method: 'POST', body: { data: dataUrl } })
 
+// AI from OCR text: POST /api/v1/ai/card-from-text {text} → { ai, title, description, type, tags,
+// content_kind, suggested_collection_id } (ai:false when unavailable). Needs a non-guest user.
+export const cardFromText = (text) =>
+  req('/ai/card-from-text', { method: 'POST', body: { text } })
+
 // Preview: GET /api/v1/preview?url=... → { url, title, description, image, type, tags, price, site, published }
 // Newer: already_on_sphir (null | {count,title,image,price}), ai (bool), suggested_collection_id (int|null)
 // (older API: only title/description/image — callers must tolerate missing fields)
