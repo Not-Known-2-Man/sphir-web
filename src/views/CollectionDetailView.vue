@@ -16,6 +16,7 @@
               </svg>
             </button>
             <div class="col-header-edit">
+              <button class="btn btn-ghost btn-sm" data-testid="collection-share" @click="sharingCollection = true">{{ t('common.share') }}</button>
               <button class="btn btn-ghost btn-sm" @click="openEditCollection">{{ t('common.edit') }}</button>
               <button v-if="!collection.is_default" class="btn-icon-danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="askDeleteCollection">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -196,6 +197,14 @@
       @updated="onDetailUpdated"
       @edit="onDetailEdit"
       @delete="onDetailDelete"
+      @shared="refreshCollections"
+    />
+    <ShareDialog
+      v-if="sharingCollection"
+      kind="collection"
+      :item="collection"
+      @changed="collection = { ...collection, privacy: 'public' }"
+      @close="sharingCollection = false"
     />
     <CollectionModal
       v-if="collectionModalOpen"
@@ -232,6 +241,7 @@ import CollectionModal  from '../components/CollectionModal.vue'
 import CardModal        from '../components/CardModal.vue'
 import ConfirmDialog    from '../components/ConfirmDialog.vue'
 import CardDetailModal  from '../components/CardDetailModal.vue'
+import ShareDialog      from '../components/ShareDialog.vue'
 import CardLockBadge    from '../components/CardLockBadge.vue'
 import CardKindBadge    from '../components/CardKindBadge.vue'
 import { kindsPresent, filterByKind } from '../contentKind.js'
@@ -252,6 +262,7 @@ const colError        = ref('')
 const cardsError      = ref('')
 
 const collectionModalOpen = ref(false)
+const sharingCollection = ref(false)
 const cardModalOpen       = ref(false)
 const editingCard         = ref(null)
 const detailCard          = ref(null)
@@ -318,6 +329,15 @@ async function loadCards() {
   finally { loadingCards.value = false }
 }
 
+// Sharing a card can make its collections public (S3): refresh their privacy badges.
+async function refreshCollections() {
+  try {
+    const cols = await fetchCollections()
+    allCollections.value = cols ?? []
+    const fresh = cols?.find(c => String(c.id) === String(route.params.id))
+    if (fresh) collection.value = { ...collection.value, privacy: fresh.privacy }
+  } catch { /* the badge stays as it was */ }
+}
 function openEditCollection() { collectionModalOpen.value = true }
 function onCollectionSaved(result) {
   collection.value = { ...collection.value, ...result }

@@ -105,6 +105,13 @@
               </svg>
               {{ t('common.edit') }}
             </button>
+            <button class="det-btn det-btn-share" data-testid="card-share" @click="sharing = true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              {{ t('common.share') }}
+            </button>
             <button class="det-btn det-btn-delete" @click="confirmingDelete = true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/>
@@ -132,6 +139,7 @@
         </div>
       </div>
     </div>
+    <ShareDialog v-if="sharing" kind="card" :item="card" @changed="onShared" @close="sharing = false" />
   </Teleport>
 </template>
 
@@ -141,6 +149,7 @@ import { setCardFolders } from '../api.js'
 import { typeLabel, parseTags, cardPrice, cardFolderIds } from '../cardTypes.js'
 import CardLockBadge from './CardLockBadge.vue'
 import CardKindBadge from './CardKindBadge.vue'
+import ShareDialog from './ShareDialog.vue'
 import { t, formatDate } from '../i18n.js'
 
 const props = defineProps({
@@ -148,9 +157,16 @@ const props = defineProps({
   collections: { type: Array,  default: () => [] },
 })
 
-const emit = defineEmits(['close', 'edit', 'delete', 'updated'])
+const emit = defineEmits(['close', 'edit', 'delete', 'updated', 'shared'])
 
 const confirmingDelete = ref(false)
+const sharing = ref(false)
+
+// "Make public and copy link" unlocked the card and may have opened a collection (S3).
+function onShared() {
+  emit('updated', { ...props.card, is_private: false })
+  emit('shared')
+}
 
 const price = computed(() => cardPrice(props.card))
 const folderIds = computed(() => cardFolderIds(props.card))
@@ -349,12 +365,12 @@ function normalizeUrl(url) {
 }
 .det-btn:disabled { opacity: .5; cursor: default; }
 
-.det-btn-edit {
+.det-btn-edit, .det-btn-share {
   background: #FFFFFF;
   border: 1.5px solid #D4CCC3;
   color: #414651;
 }
-.det-btn-edit:hover { border-color: #8A7A5E; }
+.det-btn-edit:hover, .det-btn-share:hover { border-color: #8A7A5E; }
 
 .det-btn-delete {
   background: #FFFFFF;

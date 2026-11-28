@@ -84,14 +84,15 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { signIn, signUp, guestLogin } from '../api.js'
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 
 const router = useRouter()
 
-const mode        = ref('signin')
+// /login?mode=signup (the public share page's "Join Sphir") opens on Sign Up.
+const mode        = ref(useRoute().query.mode === 'signup' ? 'signup' : 'signin')
 const error       = ref('')
 const loading     = ref(false)
 const loadingGuest = ref(false)

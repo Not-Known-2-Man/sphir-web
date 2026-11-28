@@ -7,6 +7,8 @@ const routes = [
   { path: '/',         component: () => import('./views/DashboardView.vue'),        meta: { requiresAuth: true } },
   { path: '/c/:id',    component: () => import('./views/CollectionDetailView.vue'), meta: { requiresAuth: true } },
   { path: '/settings', component: () => import('./views/SettingsView.vue'),         meta: { requiresAuth: true } },
+  // Public share page: no login (odd/tasks/public-share-link.md S6).
+  { path: '/s/:token', component: () => import('./views/PublicShareView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 

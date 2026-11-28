@@ -89,6 +89,18 @@ export const deleteCard = (id)        => req(`/businesses/${id}`, { method: 'DEL
 export const setCardFolders = (id, folderIds) =>
   req(`/businesses/${id}/folders`, { method: 'PUT', body: { folder_ids: folderIds } })
 
+// Public share link: POST /api/v1/share {kind, id, make_public?} → { token, visible, collection }
+export const shareItem = (kind, id, makePublic = false) =>
+  req('/share', { method: 'POST', body: makePublic ? { kind, id, make_public: true } : { kind, id } })
+
+// GET /api/v1/public/:token (no login) → { kind, card | collection, shared_by }; null when not available.
+export async function fetchPublicShare(token) {
+  const res = await fetch(`${BASE}/public/${encodeURIComponent(token)}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Error ${res.status}`)
+  return res.json()
+}
+
 // Upload a (resized) image: POST /api/v1/images {data: dataUrl} → { id, url }
 export const uploadImage = (dataUrl) =>
   req('/images', { method: 'POST', body: { data: dataUrl } })
