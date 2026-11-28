@@ -66,6 +66,23 @@ export default {
   'cardType.screenshot': 'CAPTURA DE PANTALLA',
   'cardType.contact': 'CONTACTO',
 
+  // Content kind (contentKind.js): second label, filter and select
+  'contentKind.book': 'Libro',
+  'contentKind.podcast': 'Podcast',
+  'contentKind.academic_paper': 'Artículo académico',
+  'contentKind.article': 'Artículo',
+  'contentKind.video': 'Video',
+  'contentKind.course': 'Curso',
+  'contentKind.tool': 'Herramienta/App',
+  'contentKind.news': 'Noticia',
+  'contentKind.recipe': 'Receta',
+  'contentKind.event': 'Evento',
+  'contentKind.place': 'Lugar',
+  'contentKind.other': 'Otro',
+  'contentKind.all': 'Todos',
+  'contentKind.none': 'Ninguno',
+  'contentKind.label': 'Tipo de contenido',
+
   // Card Type Selector Modal (CardModal.vue step 1)
   'cardTypeSelector.title': 'Selecciona el tipo de tarjeta',
   'cardTypeSelector.subtitle': 'El tipo de tarjeta es la categoría en la que mejor encaja el contenido. Por ejemplo, para guardar un artículo en línea, elige "Texto" abajo. Haz clic {link} para aprender más sobre cómo crear tarjetas.',

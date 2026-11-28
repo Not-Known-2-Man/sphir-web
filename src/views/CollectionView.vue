@@ -96,6 +96,7 @@
               <div class="card-body">
                 <div class="card-main">
                   <CardLockBadge :card="card" />
+                  <CardKindBadge :card="card" />
                   <div class="card-title">{{ card.title }}</div>
                   <div class="card-desc" v-if="card.description">{{ card.description }}</div>
                   <a
@@ -183,6 +184,7 @@ import { fetchCollections, fetchAllCards, createCard, updateCard, deleteCard } f
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 import CardLockBadge from '../components/CardLockBadge.vue'
+import CardKindBadge from '../components/CardKindBadge.vue'
 import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
 
 const route  = useRoute()
