@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { store } from './store.js'
+import { authRedirect } from './authGuard.js'
 
 const routes = [
   { path: '/login',    component: () => import('./views/AuthView.vue') },
@@ -11,9 +12,6 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory(), routes })
 
-router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !store.isLoggedIn) return '/login'
-  if (to.path === '/login' && store.isLoggedIn)  return '/'
-})
+router.beforeEach((to) => authRedirect(to, store))
 
 export default router
