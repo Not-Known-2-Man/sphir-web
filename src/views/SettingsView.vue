@@ -109,8 +109,8 @@
           <ul v-else class="conn-list">
             <li v-for="user in followersList" :key="user.username" class="conn-row">
               <router-link :to="`/u/${encodeURIComponent(user.username)}`" class="conn-user">
-                <span class="conn-name">{{ user.display_name || `@${user.username}` }}</span>
-                <span class="conn-handle">@{{ user.username }}</span>
+                <span class="conn-name">{{ formatUserIdentity(user).title }}</span>
+                <span v-if="formatUserIdentity(user).handle" class="conn-handle">{{ formatUserIdentity(user).handle }}</span>
               </router-link>
               <button
                 type="button"
@@ -127,8 +127,8 @@
           <ul v-else class="conn-list">
             <li v-for="user in followingList" :key="user.username" class="conn-row">
               <router-link :to="`/u/${encodeURIComponent(user.username)}`" class="conn-user">
-                <span class="conn-name">{{ user.display_name || `@${user.username}` }}</span>
-                <span class="conn-handle">@{{ user.username }}</span>
+                <span class="conn-name">{{ formatUserIdentity(user).title }}</span>
+                <span v-if="formatUserIdentity(user).handle" class="conn-handle">{{ formatUserIdentity(user).handle }}</span>
               </router-link>
               <div class="conn-row-right">
                 <span class="status-chip" :class="user.status === 'pending' ? 'status-pending' : 'status-approved'">
@@ -209,7 +209,7 @@ import {
   removeFollower as apiRemoveFollower,
   unfollow as apiUnfollow,
 } from '../api.js'
-import { normalizeUsername } from '../follow.js'
+import { normalizeUsername, formatUserIdentity } from '../follow.js'
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 import { useToast } from '../composables/useToast.js'

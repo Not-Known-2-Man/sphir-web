@@ -1,7 +1,12 @@
 // Followers & @username helpers, API wrappers, and i18n copy (S1-S7).
 import { describe, it, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeUsername, followButtonState } from '../src/follow.js'
+import {
+  normalizeUsername,
+  followButtonState,
+  appendProfilePage,
+  formatUserIdentity,
+} from '../src/follow.js'
 import {
   me,
   setUsername,
@@ -249,5 +254,85 @@ describe('followers i18n privacy copy (S7)', () => {
   it('updates privacy.connectionsOption to mean approved followers in en and es', () => {
     assert.equal(en['privacy.connectionsOption'], 'Connections — approved followers')
     assert.equal(es['privacy.connectionsOption'], 'Conexiones — seguidores aprobados')
+  })
+})
+
+describe('profile pagination (S9)', () => {
+  it('userProfile sends optional offset and limit query params when provided', async () => {
+    const payload = {
+      username: 'alice',
+      display_name: 'Alice',
+      follow_status: 'approved',
+      followers_count: 1,
+      following_count: 2,
+      collections: [{ id: 20, name: 'More', privacy: 'public', card_count: 1 }],
+      next_offset: null,
+    }
+    const calls = mockEnv(payload, 200)
+    await userProfile('alice', { offset: 50 })
+    assert.equal(calls[0].url, '/api/v1/users/alice/profile?offset=50')
+
+    const bothCalls = mockEnv(payload, 200)
+    await userProfile('alice', { offset: 50, limit: 25 })
+    const params = new URL(bothCalls[0].url, 'http://localhost').searchParams
+    assert.equal(params.get('offset'), '50')
+    assert.equal(params.get('limit'), '25')
+  })
+
+  it('appendProfilePage appends collections and stops when next_offset is null', () => {
+    const page1 = {
+      username: 'alice',
+      display_name: 'Alice',
+      follow_status: 'approved',
+      followers_count: 1,
+      following_count: 2,
+      collections: [{ id: 1, name: 'One', privacy: 'public', card_count: 2 }],
+      next_offset: 1,
+    }
+    const page2 = {
+      ...page1,
+      collections: [{ id: 2, name: 'Two', privacy: 'connections', card_count: 4 }],
+      next_offset: null,
+    }
+
+    const merged = appendProfilePage(page1, page2)
+    assert.deepEqual(
+      merged.collections.map((c) => c.id),
+      [1, 2],
+    )
+    assert.equal(merged.next_offset, null)
+  })
+
+  it('has Load more / Cargar más copy in en and es', () => {
+    assert.equal(en['profile.loadMore'], 'Load more')
+    assert.equal(es['profile.loadMore'], 'Cargar más')
+  })
+})
+
+describe('formatUserIdentity (S10)', () => {
+  it('shows display_name as title and @username as handle when display_name is present', () => {
+    assert.deepEqual(formatUserIdentity({ username: 'alice', display_name: 'Alice' }), {
+      title: 'Alice',
+      handle: '@alice',
+    })
+  })
+
+  it('shows @username once as title with no handle when display_name is empty or missing', () => {
+    assert.deepEqual(formatUserIdentity({ username: 'alice', display_name: '' }), {
+      title: '@alice',
+      handle: null,
+    })
+    assert.deepEqual(formatUserIdentity({ username: 'alice', display_name: '   ' }), {
+      title: '@alice',
+      handle: null,
+    })
+    assert.deepEqual(formatUserIdentity({ username: 'alice', display_name: null }), {
+      title: '@alice',
+      handle: null,
+    })
+    assert.deepEqual(formatUserIdentity({ username: 'alice' }), {
+      title: '@alice',
+      handle: null,
+    })
   })
 })

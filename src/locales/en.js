@@ -395,6 +395,7 @@ export default {
   'profile.noCollections': 'No visible collections.',
   'profile.cardCountOne': '1 card',
   'profile.cardCount': '{count} cards',
+  'profile.loadMore': 'Load more',
   'userCol.notFound': 'Collection not found.',
   'userCol.noCards': 'No cards in this collection.',
   'inbox.title': 'Follow requests',
