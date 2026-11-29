@@ -37,7 +37,9 @@ async function req(path, { method = 'GET', body, authed = true, query } = {}) {
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
     const msg  = data.message || data.error || data.errors?.join(', ') || `Error ${res.status}`
-    throw new Error(msg)
+    const err  = new Error(msg)
+    err.status = res.status
+    throw err
   }
   const text = await res.text()
   return text ? JSON.parse(text) : null
@@ -132,3 +134,40 @@ export const addRelated = (cardId, targetKind, targetId) =>
 
 export const removeRelated = (cardId, targetKind, targetId) =>
   req('/related', { method: 'DELETE', body: { card_id: cardId, target_kind: targetKind, target_id: targetId } })
+
+// ── Users & Followers ────────────────────────────────────────────────────────
+
+export const me = () => req('/users/me')
+
+export const setUsername = (username) =>
+  req('/users/me/username', { method: 'PUT', body: { username } })
+
+export const searchUsers = (q) =>
+  req('/users/search', { query: { q } })
+
+export const follow = (username) =>
+  req('/follows', { method: 'POST', body: { username } })
+
+export const unfollow = (username) =>
+  req(`/follows/${encodeURIComponent(username)}`, { method: 'DELETE' })
+
+export const followRequests = () => req('/follows/requests')
+
+export const approveFollow = (username) =>
+  req(`/follows/requests/${encodeURIComponent(username)}/approve`, { method: 'POST' })
+
+export const rejectFollow = (username) =>
+  req(`/follows/requests/${encodeURIComponent(username)}/reject`, { method: 'POST' })
+
+export const followers = () => req('/followers')
+
+export const following = () => req('/following')
+
+export const removeFollower = (username) =>
+  req(`/followers/${encodeURIComponent(username)}`, { method: 'DELETE' })
+
+export const userProfile = (username) =>
+  req(`/users/${encodeURIComponent(username)}/profile`)
+
+export const userCollection = (username, id) =>
+  req(`/users/${encodeURIComponent(username)}/collections/${encodeURIComponent(id)}`)
