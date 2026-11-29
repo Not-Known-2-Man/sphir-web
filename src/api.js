@@ -120,3 +120,15 @@ export async function previewUrl(url) {
     return null
   }
 }
+
+// Related cards and collections (S3, S4): owner only.
+export async function fetchRelated(kind, id) {
+  const data = await req('/related', { query: { kind, id } })
+  return Array.isArray(data?.related) ? data.related : []
+}
+
+export const addRelated = (cardId, targetKind, targetId) =>
+  req('/related', { method: 'POST', body: { card_id: cardId, target_kind: targetKind, target_id: targetId } })
+
+export const removeRelated = (cardId, targetKind, targetId) =>
+  req('/related', { method: 'DELETE', body: { card_id: cardId, target_kind: targetKind, target_id: targetId } })

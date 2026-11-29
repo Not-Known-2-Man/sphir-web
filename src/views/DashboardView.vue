@@ -188,6 +188,7 @@
       @updated="onDetailUpdated"
       @edit="onDetailEdit"
       @delete="onDetailDelete"
+      @open-card="onOpenRelatedCard"
     />
     <CollectionModal
       v-if="collectionModalOpen"
@@ -334,6 +335,16 @@ function onDetailUpdated(card) {
   if (idx !== -1) allCards.value[idx] = { ...allCards.value[idx], ...card }
 }
 function onDetailEdit(card) { detailCard.value = null; openCardModal(card) }
+async function onOpenRelatedCard(item) {
+  let found = allCards.value.find(c => String(c.id) === String(item.id))
+  if (!found) {
+    try {
+      allCards.value = await fetchAllCards() ?? []
+      found = allCards.value.find(c => String(c.id) === String(item.id))
+    } catch { /* ignore */ }
+  }
+  if (found) detailCard.value = found
+}
 async function onDetailDelete(id) {
   try {
     await deleteCard(id)

@@ -338,6 +338,23 @@ export default {
   'publicShare.cardCountOne': '1 tarjeta',
   'publicShare.cardCount': '{count} tarjetas',
 
+  // Related cards & collections (CardDetailModal.vue, CollectionDetailView.vue)
+  'related.title': 'Relacionados',
+  'related.cardsTitle': 'Tarjetas relacionadas',
+  'related.linkBtn': 'Vincular relacionado…',
+  'related.pickerTitle': 'Vincular relacionado',
+  'related.searchPlaceholder': 'Buscar tarjetas y colecciones…',
+  'related.cardsGroup': 'Tarjetas',
+  'related.collectionsGroup': 'Colecciones',
+  'related.kindCard': 'Tarjeta',
+  'related.kindCollection': 'Colección',
+  'related.empty': 'Aún no hay elementos relacionados.',
+  'related.noMatches': 'No hay tarjetas ni colecciones que coincidan.',
+  'related.remove': 'Quitar vínculo',
+  'related.loadError': 'No se pudieron cargar los elementos relacionados.',
+  'related.addError': 'No se pudo agregar el vínculo.',
+  'related.removeError': 'No se pudo quitar el vínculo.',
+
   // API & Utils
   'api.sessionExpired': 'La sesión caducó. Por favor inicia sesión de nuevo.',
   'api.genericError': 'Error {status}',

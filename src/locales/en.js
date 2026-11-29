@@ -338,6 +338,23 @@ export default {
   'publicShare.cardCountOne': '1 card',
   'publicShare.cardCount': '{count} cards',
 
+  // Related cards & collections (CardDetailModal.vue, CollectionDetailView.vue)
+  'related.title': 'Related',
+  'related.cardsTitle': 'Related cards',
+  'related.linkBtn': 'Link related…',
+  'related.pickerTitle': 'Link related',
+  'related.searchPlaceholder': 'Search cards and collections…',
+  'related.cardsGroup': 'Cards',
+  'related.collectionsGroup': 'Collections',
+  'related.kindCard': 'Card',
+  'related.kindCollection': 'Collection',
+  'related.empty': 'No related items yet.',
+  'related.noMatches': 'No matching cards or collections.',
+  'related.remove': 'Remove link',
+  'related.loadError': 'Could not load related items.',
+  'related.addError': 'Could not add link.',
+  'related.removeError': 'Could not remove link.',
+
   // API & Utils
   'api.sessionExpired': 'Session expired. Please sign in again.',
   'api.genericError': 'Error {status}',
