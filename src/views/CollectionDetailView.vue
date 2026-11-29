@@ -185,6 +185,29 @@
             </div>
           </div>
         </div>
+
+        <!-- ── Related cards (hidden in guest mode) ────────────── -->
+        <section v-if="canRelated" class="col-related" data-testid="collection-related-section">
+          <h2 class="col-related-title">{{ t('related.cardsTitle') }}</h2>
+          <div v-if="relatedError" class="col-related-error">{{ relatedError }}</div>
+          <div v-if="loadingRelated" class="col-related-empty">{{ t('common.loading') }}</div>
+          <div v-else-if="!relatedCards.length" class="col-related-empty">{{ t('related.empty') }}</div>
+          <ul v-else class="col-related-list">
+            <li v-for="item in relatedCards" :key="item.id" class="col-related-row">
+              <button class="col-related-item" @click="openRelatedCard(item)">
+                <img v-if="item.image" :src="item.image" :alt="item.title" class="col-related-thumb" />
+                <span v-else class="col-related-thumb-placeholder">📄</span>
+                <span class="col-related-item-title">{{ item.title }}</span>
+              </button>
+              <button
+                class="col-related-remove"
+                :aria-label="t('related.remove')"
+                :title="t('related.remove')"
+                @click.stop="removeRelatedCard(item)"
+              >×</button>
+            </li>
+          </ul>
+        </section>
       </template>
     </div>
 
@@ -198,6 +221,8 @@
       @edit="onDetailEdit"
       @delete="onDetailDelete"
       @shared="refreshCollections"
+      @open-card="openRelatedCard"
+      @related-changed="loadRelatedCards"
     />
     <ShareDialog
       v-if="sharingCollection"
@@ -234,7 +259,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { fetchCollections, fetchAllCards, deleteCollection, deleteCard } from '../api.js'
+import { fetchCollections, fetchAllCards, deleteCollection, deleteCard, fetchRelated, removeRelated } from '../api.js'
 import { store } from '../store.js'
 import { useToast } from '../composables/useToast.js'
 import CollectionModal  from '../components/CollectionModal.vue'
@@ -308,8 +333,15 @@ function normalizeUrl(url) {
   return url.startsWith('http') ? url : `https://${url}`
 }
 
-onMounted(async () => {
+const canRelated      = computed(() => store.isLoggedIn && !store.isGuest)
+const relatedCards    = ref([])
+const loadingRelated  = ref(false)
+const relatedError    = ref('')
+
+async function loadPage() {
   const id = route.params.id
+  loadingCol.value = true; colError.value = ''
+  detailCard.value = null
   try {
     const cols = await fetchCollections()
     allCollections.value = cols ?? []
@@ -317,7 +349,12 @@ onMounted(async () => {
     if (!collection.value) { colError.value = t('colDetail.notFound'); return }
   } catch (e) { colError.value = e.message; return }
   finally { loadingCol.value = false }
-  await loadCards()
+  await Promise.all([loadCards(), loadRelatedCards()])
+}
+
+onMounted(loadPage)
+watch(() => route.params.id, (newId, oldId) => {
+  if (newId && newId !== oldId) loadPage()
 })
 
 async function loadCards() {
@@ -327,6 +364,39 @@ async function loadCards() {
     cards.value = all.filter(b => cardInFolder(b, route.params.id))
   } catch (e) { cardsError.value = e.message }
   finally { loadingCards.value = false }
+}
+
+async function loadRelatedCards() {
+  if (!canRelated.value) { relatedCards.value = []; return }
+  loadingRelated.value = true; relatedError.value = ''
+  try {
+    relatedCards.value = await fetchRelated('collection', route.params.id)
+  } catch (e) {
+    relatedError.value = e.message || t('related.loadError')
+  } finally {
+    loadingRelated.value = false
+  }
+}
+
+async function openRelatedCard(item) {
+  let found = cards.value.find(c => String(c.id) === String(item.id))
+  if (!found) {
+    try {
+      const all = await fetchAllCards()
+      found = all.find(c => String(c.id) === String(item.id))
+    } catch { /* ignore */ }
+  }
+  if (found) detailCard.value = found
+}
+
+async function removeRelatedCard(item) {
+  relatedError.value = ''
+  try {
+    await removeRelated(item.id, 'collection', collection.value.id)
+    relatedCards.value = relatedCards.value.filter(r => String(r.id) !== String(item.id))
+  } catch (e) {
+    relatedError.value = e.message || t('related.removeError')
+  }
 }
 
 // Sharing a card can make its collections public (S3): refresh their privacy badges.
@@ -592,4 +662,40 @@ async function doDeleteCard(id) {
   font-size: 13px; color: #333;
   max-width: 238px;
 }
+
+/* ── Related cards ───────────────────────────────────────────── */
+.col-related { margin-top: 44px; padding-top: 28px; border-top: 1px solid #E8E3DC; }
+.col-related-title {
+  font-family: 'Poppins', sans-serif; font-size: 18px; font-weight: 600;
+  color: #000; margin-bottom: 14px;
+}
+.col-related-empty { font-size: 14px; color: #B0A89E; }
+.col-related-error { font-size: 13px; color: #C0392B; margin-bottom: 10px; }
+.col-related-list {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;
+}
+.col-related-row {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid #E8E3DC; border-radius: 14px; padding: 8px 12px; background: #FAF9F7;
+}
+.col-related-item {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+}
+.col-related-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.col-related-thumb-placeholder {
+  width: 36px; height: 36px; border-radius: 8px; background: #EFECE6;
+  display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+}
+.col-related-item-title {
+  font-size: 14px; font-weight: 500; color: #222;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.col-related-remove {
+  background: none; border: none; color: #B0A89E; font-size: 18px; line-height: 1;
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.col-related-remove:hover { background: #EFECE6; color: #C0392B; }
 </style>

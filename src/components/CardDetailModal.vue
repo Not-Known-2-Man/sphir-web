@@ -67,6 +67,37 @@
             </div>
           </div>
 
+          <!-- Related cards & collections (hidden in guest mode) -->
+          <div v-if="canRelated" class="detail-related" data-testid="card-related-section">
+            <div class="related-header">
+              <span class="related-title">{{ t('related.title') }}</span>
+              <button class="related-link-btn" data-testid="link-related-btn" @click="openPicker">
+                {{ t('related.linkBtn') }}
+              </button>
+            </div>
+            <div v-if="relatedError" class="related-error">{{ relatedError }}</div>
+            <div v-if="loadingRelated" class="related-empty">{{ t('common.loading') }}</div>
+            <div v-else-if="!related.length" class="related-empty">{{ t('related.empty') }}</div>
+            <ul v-else class="related-list">
+              <li v-for="item in related" :key="`${item.kind}-${item.id}`" class="related-row">
+                <button class="related-item-btn" @click="openRelatedItem(item)">
+                  <img v-if="item.image" :src="item.image" :alt="item.title" class="related-thumb" />
+                  <span v-else class="related-thumb-placeholder">{{ item.kind === 'collection' ? '🗂️' : '📄' }}</span>
+                  <span class="related-item-text">
+                    <span class="related-item-title">{{ item.title }}</span>
+                    <span class="related-item-kind">{{ item.kind === 'collection' ? t('related.kindCollection') : t('related.kindCard') }}</span>
+                  </span>
+                </button>
+                <button
+                  class="related-remove-btn"
+                  :aria-label="t('related.remove')"
+                  :title="t('related.remove')"
+                  @click.stop="onRemoveRelated(item)"
+                >×</button>
+              </li>
+            </ul>
+          </div>
+
           <hr class="detail-divider" />
 
           <!-- Add to collections -->
@@ -140,12 +171,63 @@
       </div>
     </div>
     <ShareDialog v-if="sharing" kind="card" :item="card" @changed="onShared" @close="sharing = false" />
+    <div v-if="pickerOpen" class="overlay related-picker-overlay" @click.self="pickerOpen = false">
+      <div class="related-picker-box" role="dialog" :aria-label="t('related.pickerTitle')">
+        <div class="related-picker-head">
+          <span class="related-picker-title">{{ t('related.pickerTitle') }}</span>
+          <button class="related-picker-close" :aria-label="t('common.close')" @click="pickerOpen = false">×</button>
+        </div>
+        <input
+          v-model="pickerQuery"
+          type="text"
+          class="related-picker-search"
+          :placeholder="t('related.searchPlaceholder')"
+          autofocus
+        />
+        <div v-if="pickerError" class="related-error">{{ pickerError }}</div>
+        <div v-if="pickerLoading" class="related-empty">{{ t('common.loading') }}</div>
+        <div v-else-if="!candidates.cards.length && !candidates.collections.length" class="related-empty">
+          {{ t('related.noMatches') }}
+        </div>
+        <div v-else class="related-picker-list">
+          <template v-if="candidates.cards.length">
+            <div class="related-picker-group">{{ t('related.cardsGroup') }}</div>
+            <button
+              v-for="c in candidates.cards"
+              :key="`card-${c.id}`"
+              class="related-picker-item"
+              :disabled="busyTarget === `card:${c.id}`"
+              @click="pickCandidate('card', c)"
+            >
+              <span class="related-item-title">{{ c.title }}</span>
+              <span class="related-item-kind">{{ t('related.kindCard') }}</span>
+            </button>
+          </template>
+          <template v-if="candidates.collections.length">
+            <div class="related-picker-group">{{ t('related.collectionsGroup') }}</div>
+            <button
+              v-for="col in candidates.collections"
+              :key="`col-${col.id}`"
+              class="related-picker-item"
+              :disabled="busyTarget === `collection:${col.id}`"
+              @click="pickCandidate('collection', col)"
+            >
+              <span class="related-item-title">{{ col.name }}</span>
+              <span class="related-item-kind">{{ t('related.kindCollection') }}</span>
+            </button>
+          </template>
+        </div>
+      </div>
+    </div>
   </Teleport>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { setCardFolders } from '../api.js'
+import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { setCardFolders, fetchRelated, addRelated, removeRelated, fetchAllCards, fetchCollections } from '../api.js'
+import { store } from '../store.js'
+import { filterRelatedCandidates } from '../related.js'
 import { typeLabel, parseTags, cardPrice, cardFolderIds } from '../cardTypes.js'
 import CardLockBadge from './CardLockBadge.vue'
 import CardKindBadge from './CardKindBadge.vue'
@@ -157,7 +239,97 @@ const props = defineProps({
   collections: { type: Array,  default: () => [] },
 })
 
-const emit = defineEmits(['close', 'edit', 'delete', 'updated', 'shared'])
+const emit = defineEmits(['close', 'edit', 'delete', 'updated', 'shared', 'open-card', 'related-changed'])
+const router = useRouter()
+
+const canRelated = computed(() => store.isLoggedIn && !store.isGuest)
+const related = ref([])
+const loadingRelated = ref(false)
+const relatedError = ref('')
+
+async function loadRelated() {
+  if (!canRelated.value || !props.card?.id) { related.value = []; return }
+  loadingRelated.value = true; relatedError.value = ''
+  try {
+    related.value = await fetchRelated('card', props.card.id)
+  } catch (e) {
+    relatedError.value = e.message || t('related.loadError')
+  } finally {
+    loadingRelated.value = false
+  }
+}
+
+watch(() => props.card?.id, loadRelated, { immediate: true })
+
+function openRelatedItem(item) {
+  if (item.kind === 'collection') {
+    emit('close')
+    router.push(`/c/${item.id}`)
+    return
+  }
+  emit('open-card', item)
+}
+
+async function onRemoveRelated(item) {
+  relatedError.value = ''
+  try {
+    await removeRelated(props.card.id, item.kind, item.id)
+    related.value = related.value.filter(r => !(r.kind === item.kind && String(r.id) === String(item.id)))
+    emit('related-changed')
+  } catch (e) {
+    relatedError.value = e.message || t('related.removeError')
+  }
+}
+
+const pickerOpen = ref(false)
+const pickerQuery = ref('')
+const pickerLoading = ref(false)
+const pickerError = ref('')
+const pickerCards = ref([])
+const pickerCols = ref([])
+const busyTarget = ref('')
+
+const candidates = computed(() => filterRelatedCandidates({
+  cardId: props.card?.id,
+  cards: pickerCards.value,
+  collections: pickerCols.value,
+  related: related.value,
+  query: pickerQuery.value,
+}))
+
+async function openPicker() {
+  pickerOpen.value = true
+  pickerQuery.value = ''
+  pickerError.value = ''
+  pickerLoading.value = true
+  try {
+    const [cardsRes, colsRes] = await Promise.all([
+      fetchAllCards(),
+      props.collections?.length ? Promise.resolve(props.collections) : fetchCollections(),
+    ])
+    pickerCards.value = cardsRes ?? []
+    pickerCols.value = colsRes ?? []
+  } catch (e) {
+    pickerError.value = e.message || t('related.loadError')
+  } finally {
+    pickerLoading.value = false
+  }
+}
+
+async function pickCandidate(kind, item) {
+  pickerError.value = ''
+  busyTarget.value = `${kind}:${item.id}`
+  try {
+    await addRelated(props.card.id, kind, item.id)
+    await loadRelated()
+    emit('related-changed')
+    pickerOpen.value = false
+  } catch (e) {
+    pickerError.value = e.message || t('related.addError')
+  } finally {
+    busyTarget.value = ''
+  }
+}
 
 const confirmingDelete = ref(false)
 const sharing = ref(false)
@@ -388,4 +560,65 @@ function normalizeUrl(url) {
 .det-btn-url:hover { opacity: .88; }
 
 @media (max-width: 576px) { .detail-body { padding: 20px 18px 24px; } .detail-title { font-size: 22px; } }
+
+/* ── Related section ─────────────────────────────────────────── */
+.detail-related { margin-bottom: 18px; }
+.related-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.related-title { font-size: 13px; font-weight: 600; color: #414651; text-transform: uppercase; letter-spacing: .06em; }
+.related-link-btn {
+  background: #F6F5F2; color: #8A7A5E; border: 1px solid #E8E3DC;
+  border-radius: 200px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.related-link-btn:hover { border-color: #8A7A5E; }
+.related-empty { font-size: 13px; color: #B0A89E; padding: 4px 0; }
+.related-error { font-size: 13px; color: #C0392B; padding: 4px 0 6px; }
+.related-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.related-row {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid #E8E3DC; border-radius: 12px; padding: 6px 10px; background: #FAF9F7;
+}
+.related-item-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+}
+.related-thumb { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.related-thumb-placeholder {
+  width: 32px; height: 32px; border-radius: 8px; background: #EFECE6;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+}
+.related-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.related-item-title { font-size: 14px; font-weight: 500; color: #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.related-item-kind { font-size: 11px; color: #8A7A5E; }
+.related-remove-btn {
+  background: none; border: none; color: #B0A89E; font-size: 18px; line-height: 1;
+  width: 26px; height: 26px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.related-remove-btn:hover { background: #EFECE6; color: #C0392B; }
+
+/* ── Related picker modal (above detail modal z-index 300) ───── */
+.related-picker-overlay { z-index: 400; }
+.related-picker-box {
+  background: #FFFFFF; border-radius: 20px; box-shadow: 0 12px 48px rgba(0, 0, 0, 0.22);
+  padding: 22px; width: 100%; max-width: 440px; max-height: 80vh;
+  display: flex; flex-direction: column; gap: 12px; animation: modal-in .18s ease;
+}
+.related-picker-head { display: flex; align-items: center; justify-content: space-between; }
+.related-picker-title { font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 600; color: #000; }
+.related-picker-close {
+  background: #F6F5F2; border: none; width: 28px; height: 28px; border-radius: 50%;
+  font-size: 18px; line-height: 1; cursor: pointer; color: #414651;
+}
+.related-picker-search {
+  width: 100%; padding: 9px 12px; border: 1px solid #D4CCC3; border-radius: 10px; font-size: 14px;
+}
+.related-picker-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 46vh; }
+.related-picker-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #8A7A5E; padding: 6px 4px 2px; }
+.related-picker-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; text-align: left; background: #FAF9F7; border: 1px solid #E8E3DC;
+  border-radius: 10px; padding: 9px 12px; cursor: pointer;
+}
+.related-picker-item:hover { border-color: #8A7A5E; }
+.related-picker-item:disabled { opacity: .5; cursor: default; }
 </style>
