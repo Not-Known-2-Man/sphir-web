@@ -13,6 +13,7 @@
         <div class="avatar">{{ avatarLetter }}</div>
         <div class="profile-info">
           <div class="profile-name">{{ store.isGuest ? t('common.guest') : store.displayName }}</div>
+          <div v-if="!store.isGuest && store.username" class="profile-username">@{{ store.username }}</div>
           <div class="profile-uid">{{ store.uid }}</div>
           <span v-if="store.isGuest" class="guest-chip">{{ t('settings.guestMode') }}</span>
         </div>
@@ -26,6 +27,123 @@
         <router-link to="/login" class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex">
           {{ t('settings.signIn') }}
         </router-link>
+      </div>
+    </section>
+
+    <!-- Username (signed-in non-guests only) -->
+    <section v-if="!store.isGuest" class="settings-card" data-testid="username-section">
+      <div class="section-label">{{ t('settings.usernameLabel') }}</div>
+
+      <div v-if="store.username && !editingUsername" class="username-display-row">
+        <span class="username-value" data-testid="current-username">@{{ store.username }}</span>
+        <button type="button" class="btn btn-ghost btn-sm" @click="startEditUsername">
+          {{ t('settings.usernameChangeBtn') }}
+        </button>
+      </div>
+
+      <form v-else class="username-form" @submit.prevent="submitUsername">
+        <div class="username-input-row">
+          <span class="username-at" aria-hidden="true">@</span>
+          <input
+            v-model="usernameInput"
+            type="text"
+            class="username-input"
+            :placeholder="t('settings.usernamePlaceholder')"
+            autocomplete="username"
+            autocapitalize="off"
+            spellcheck="false"
+            data-testid="username-input"
+          />
+        </div>
+        <p class="field-hint username-hint">{{ t('settings.usernameHint') }}</p>
+        <div v-if="usernameError" class="error-msg" data-testid="username-error">{{ usernameError }}</div>
+        <div class="username-actions">
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm"
+            :disabled="savingUsername"
+            data-testid="username-submit"
+          >
+            <span v-if="savingUsername" class="spinner"></span>
+            <span v-else>{{ store.username ? t('settings.usernameSaveBtn') : t('settings.usernameSetBtn') }}</span>
+          </button>
+          <button
+            v-if="store.username"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            :disabled="savingUsername"
+            @click="cancelEditUsername"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Followers & Following (signed-in non-guests only) -->
+    <section v-if="!store.isGuest" class="settings-card" data-testid="connections-section">
+      <div class="section-label">{{ t('settings.connectionsSection') }}</div>
+      <div class="conn-tabs">
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="activeTab === 'followers' ? 'btn-primary' : 'btn-ghost'"
+          data-testid="followers-tab"
+          @click="toggleTab('followers')"
+        >{{ t('settings.followersLink') }}</button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="activeTab === 'following' ? 'btn-primary' : 'btn-ghost'"
+          data-testid="following-tab"
+          @click="toggleTab('following')"
+        >{{ t('settings.followingLink') }}</button>
+      </div>
+
+      <div v-if="activeTab" class="conn-panel">
+        <div v-if="loadingList" class="conn-state">{{ t('common.loading') }}</div>
+        <div v-else-if="listError" class="error-msg">{{ listError }}</div>
+
+        <template v-else-if="activeTab === 'followers'">
+          <div v-if="!followersList.length" class="conn-state">{{ t('settings.noFollowers') }}</div>
+          <ul v-else class="conn-list">
+            <li v-for="user in followersList" :key="user.username" class="conn-row">
+              <router-link :to="`/u/${encodeURIComponent(user.username)}`" class="conn-user">
+                <span class="conn-name">{{ user.display_name || `@${user.username}` }}</span>
+                <span class="conn-handle">@{{ user.username }}</span>
+              </router-link>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                :disabled="busyUser === user.username"
+                @click="askRemoveFollower(user)"
+              >{{ t('settings.removeFollower') }}</button>
+            </li>
+          </ul>
+        </template>
+
+        <template v-else-if="activeTab === 'following'">
+          <div v-if="!followingList.length" class="conn-state">{{ t('settings.noFollowing') }}</div>
+          <ul v-else class="conn-list">
+            <li v-for="user in followingList" :key="user.username" class="conn-row">
+              <router-link :to="`/u/${encodeURIComponent(user.username)}`" class="conn-user">
+                <span class="conn-name">{{ user.display_name || `@${user.username}` }}</span>
+                <span class="conn-handle">@{{ user.username }}</span>
+              </router-link>
+              <div class="conn-row-right">
+                <span class="status-chip" :class="user.status === 'pending' ? 'status-pending' : 'status-approved'">
+                  {{ user.status === 'pending' ? t('settings.statusPending') : t('settings.statusApproved') }}
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  :disabled="busyUser === user.username"
+                  @click="handleFollowingAction(user)"
+                >{{ user.status === 'pending' ? t('profile.cancelRequest') : t('profile.unfollow') }}</button>
+              </div>
+            </li>
+          </ul>
+        </template>
       </div>
     </section>
 
@@ -67,24 +185,174 @@
       <span class="app-name">{{ t('settings.appName') }}</span>
       <span class="app-version">{{ t('settings.appVersion') }}</span>
     </section>
+
+    <ConfirmDialog
+      v-if="confirmState"
+      :message="confirmState.message"
+      :confirm-text="confirmState.confirmText"
+      :icon="confirmState.icon"
+      :loading="busyUser === confirmState.username"
+      @confirm="runConfirm"
+      @cancel="confirmState = null"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { signOut } from '../api.js'
+import {
+  signOut,
+  setUsername as apiSetUsername,
+  followers as apiFollowers,
+  following as apiFollowing,
+  removeFollower as apiRemoveFollower,
+  unfollow as apiUnfollow,
+} from '../api.js'
+import { normalizeUsername } from '../follow.js'
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
+import { useToast } from '../composables/useToast.js'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const router       = useRouter()
+const toast        = useToast()
 const signingOut   = ref(false)
 const signOutError = ref('')
+
+const editingUsername = ref(false)
+const usernameInput   = ref(store.username || '')
+const savingUsername  = ref(false)
+const usernameError   = ref('')
+
+const activeTab     = ref(null) // null | 'followers' | 'following'
+const loadingList   = ref(false)
+const listError     = ref('')
+const followersList = ref([])
+const followingList = ref([])
+const busyUser      = ref('')
+const confirmState  = ref(null)
 
 const avatarLetter = computed(() => {
   const name = store.isGuest ? t('common.guest') : store.displayName
   return (name || 'U').charAt(0).toUpperCase()
 })
+
+onMounted(() => {
+  if (!store.isGuest) store.refreshUsername()
+})
+
+function startEditUsername() {
+  usernameInput.value = store.username || ''
+  usernameError.value = ''
+  editingUsername.value = true
+}
+
+function cancelEditUsername() {
+  editingUsername.value = false
+  usernameError.value = ''
+}
+
+async function submitUsername() {
+  usernameError.value = ''
+  const normalized = normalizeUsername(usernameInput.value)
+  if (!normalized) {
+    usernameError.value = t('settings.usernameInvalid')
+    return
+  }
+  savingUsername.value = true
+  try {
+    const res = await apiSetUsername(normalized)
+    store.setUsername(res?.username || normalized)
+    editingUsername.value = false
+    usernameInput.value = store.username || normalized
+    toast.success(t('settings.usernameSaved'))
+  } catch (e) {
+    usernameError.value = e.message
+  } finally {
+    savingUsername.value = false
+  }
+}
+
+async function toggleTab(tab) {
+  if (activeTab.value === tab) {
+    activeTab.value = null
+    return
+  }
+  activeTab.value = tab
+  loadingList.value = true
+  listError.value = ''
+  try {
+    if (tab === 'followers') {
+      followersList.value = (await apiFollowers()) || []
+    } else {
+      followingList.value = (await apiFollowing()) || []
+    }
+  } catch (e) {
+    listError.value = e.message
+  } finally {
+    loadingList.value = false
+  }
+}
+
+function askRemoveFollower(user) {
+  confirmState.value = {
+    type: 'removeFollower',
+    username: user.username,
+    message: t('settings.removeFollowerConfirm', { username: user.username }),
+    confirmText: t('settings.removeFollower'),
+    icon: '👤',
+  }
+}
+
+async function handleFollowingAction(user) {
+  if (user.status === 'pending') {
+    await doUnfollow(user.username)
+    return
+  }
+  confirmState.value = {
+    type: 'unfollow',
+    username: user.username,
+    message: t('profile.unfollowConfirm', { username: user.username }),
+    confirmText: t('profile.unfollow'),
+    icon: '👤',
+  }
+}
+
+async function runConfirm() {
+  if (!confirmState.value) return
+  const { type, username } = confirmState.value
+  if (type === 'removeFollower') {
+    busyUser.value = username
+    try {
+      await apiRemoveFollower(username)
+      followersList.value = followersList.value.filter(u => u.username !== username)
+      confirmState.value = null
+      toast.success(t('settings.followerRemoved'))
+    } catch (e) {
+      listError.value = e.message
+      confirmState.value = null
+    } finally {
+      busyUser.value = ''
+    }
+  } else {
+    confirmState.value = null
+    await doUnfollow(username)
+  }
+}
+
+async function doUnfollow(username) {
+  busyUser.value = username
+  listError.value = ''
+  try {
+    await apiUnfollow(username)
+    followingList.value = followingList.value.filter(u => u.username !== username)
+  } catch (e) {
+    listError.value = e.message
+  } finally {
+    busyUser.value = ''
+  }
+}
 
 async function doSignOut() {
   signingOut.value = true; signOutError.value = ''
@@ -130,7 +398,8 @@ async function doSignOut() {
   font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.profile-name { font-size: 16px; font-weight: 600; color: var(--title); margin-bottom: 3px; }
+.profile-name { font-size: 16px; font-weight: 600; color: var(--title); margin-bottom: 2px; }
+.profile-username { font-size: 13px; font-weight: 500; color: var(--accent-dk); margin-bottom: 2px; }
 .profile-uid  { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guest-chip {
   display: inline-block; margin-top: 6px;
@@ -140,6 +409,44 @@ async function doSignOut() {
 
 .info-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); }
 .info-value { color: var(--text); text-align: right; }
+
+.username-display-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.username-value { font-size: 15px; font-weight: 600; color: var(--title); }
+.username-form { display: flex; flex-direction: column; gap: 10px; }
+.username-input-row {
+  display: flex; align-items: center;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg); padding: 0 14px;
+}
+.username-input-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(138,122,94,.1);
+}
+.username-at { font-size: 14px; font-weight: 600; color: var(--text-muted); margin-right: 4px; }
+.username-input {
+  flex: 1; min-width: 0; padding: 10px 4px;
+  background: transparent; border: none; font-size: 14px; color: var(--text);
+}
+.username-hint { margin-top: -2px; }
+.username-actions { display: flex; align-items: center; gap: 10px; }
+
+.conn-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.conn-panel { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+.conn-state { font-size: 13px; color: var(--text-muted); padding: 6px 0; }
+.conn-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.conn-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+}
+.conn-user { display: flex; flex-direction: column; min-width: 0; }
+.conn-name { font-size: 14px; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
+.conn-handle { font-size: 12px; color: var(--accent); }
+.conn-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.status-chip {
+  font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px;
+}
+.status-pending { background: rgba(138,122,94,0.12); color: var(--accent-dk); }
+.status-approved { background: rgba(74,111,165,0.12); color: #4a6fa5; }
 
 .guest-notice p { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
 

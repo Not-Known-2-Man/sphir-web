@@ -29,12 +29,12 @@
             >{{ t('lang.es') }}</button>
           </div>
           <button class="header-card-btn" @click="handleCreateCard">{{ t('nav.addCard') }}</button>
-          <button class="header-icon-btn" :title="t('nav.notifications')" :aria-label="t('nav.notifications')">
+          <router-link v-if="!store.isGuest" to="/inbox" class="header-icon-btn" :title="t('nav.notifications')" :aria-label="t('nav.notifications')">
             <img src="/assets/notification.png" alt="" width="25" height="25" />
-          </button>
-          <button class="header-icon-btn" :title="t('nav.connections')" :aria-label="t('nav.connections')">
+          </router-link>
+          <router-link v-if="!store.isGuest" to="/people" class="header-icon-btn" :title="t('nav.connections')" :aria-label="t('nav.connections')">
             <img src="/assets/connections.png" alt="" width="25" height="25" />
-          </button>
+          </router-link>
           <router-link to="/settings" class="header-avatar" :title="store.displayName" :aria-label="t('nav.account')">
             <svg viewBox="0 0 40 40" aria-hidden="true">
               <circle cx="20" cy="20" r="20" fill="#B8B8B8"/>
@@ -80,7 +80,14 @@
         <router-link to="/" class="side-menu-search" @click="menuOpen = false">{{ t('nav.search') }}</router-link>
         <div class="side-menu-row">
           <button class="side-menu-card" @click="menuOpen = false; handleCreateCard()">{{ t('nav.addCard') }}</button>
-          <img src="/assets/connections.png" :alt="t('nav.connections')" width="25" height="25" />
+          <div v-if="!store.isGuest" class="side-menu-icons">
+            <router-link to="/inbox" class="header-icon-btn" :title="t('nav.notifications')" :aria-label="t('nav.notifications')" @click="menuOpen = false">
+              <img src="/assets/notification.png" :alt="t('nav.notifications')" width="25" height="25" />
+            </router-link>
+            <router-link to="/people" class="header-icon-btn" :title="t('nav.connections')" :aria-label="t('nav.connections')" @click="menuOpen = false">
+              <img src="/assets/connections.png" :alt="t('nav.connections')" width="25" height="25" />
+            </router-link>
+          </div>
         </div>
         <button class="side-menu-item" @click="menuOpen = false">
           <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -109,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import Toast from './components/Toast.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { signOut } from './api.js'
@@ -120,6 +127,12 @@ const router = useRouter()
 const route  = useRoute()
 
 const menuOpen = ref(false)
+
+watch(
+  () => store.isLoggedIn && !store.isGuest,
+  (active) => { if (active) store.refreshUsername() },
+  { immediate: true }
+)
 
 function handleCreateCard() {
   store.pendingCreateCard = true
@@ -331,6 +344,7 @@ input, select, textarea { font-family: inherit; outline: none; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 20px; border-bottom: 1px solid #E6E7E8;
 }
+.side-menu-icons { display: flex; align-items: center; gap: 14px; }
 .side-menu-card {
   background: var(--accent); color: #fff;
   border-radius: 20px; padding: 10px 10px;
