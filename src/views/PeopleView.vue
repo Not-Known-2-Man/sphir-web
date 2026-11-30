@@ -57,8 +57,8 @@
           <router-link :to="`/u/${encodeURIComponent(user.username)}`" class="person-card">
             <div class="person-avatar">{{ (user.display_name || user.username || '?').charAt(0).toUpperCase() }}</div>
             <div class="person-info">
-              <div class="person-name">{{ user.display_name || `@${user.username}` }}</div>
-              <div class="person-handle">@{{ user.username }}</div>
+              <div class="person-name">{{ formatUserIdentity(user).title }}</div>
+              <div v-if="formatUserIdentity(user).handle" class="person-handle">{{ formatUserIdentity(user).handle }}</div>
             </div>
           </router-link>
         </li>
@@ -70,6 +70,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { searchUsers } from '../api.js'
+import { formatUserIdentity } from '../follow.js'
 import { store } from '../store.js'
 import { t } from '../i18n.js'
 

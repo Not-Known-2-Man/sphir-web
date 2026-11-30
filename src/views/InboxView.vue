@@ -33,8 +33,8 @@
           <router-link :to="`/u/${encodeURIComponent(req.username)}`" class="req-user">
             <div class="req-avatar">{{ (req.display_name || req.username || '?').charAt(0).toUpperCase() }}</div>
             <div class="req-info">
-              <div class="req-name">{{ req.display_name || `@${req.username}` }}</div>
-              <div class="req-handle">@{{ req.username }}</div>
+              <div class="req-name">{{ formatUserIdentity(req).title }}</div>
+              <div v-if="formatUserIdentity(req).handle" class="req-handle">{{ formatUserIdentity(req).handle }}</div>
               <div v-if="req.created_at" class="req-date">{{ formatDate(req.created_at) }}</div>
             </div>
           </router-link>
@@ -61,6 +61,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { followRequests, approveFollow, rejectFollow } from '../api.js'
+import { formatUserIdentity } from '../follow.js'
 import { store } from '../store.js'
 import { t, formatDate } from '../i18n.js'
 import { useToast } from '../composables/useToast.js'

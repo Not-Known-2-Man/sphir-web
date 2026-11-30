@@ -22,8 +22,8 @@
         <div class="profile-main">
           <div class="profile-avatar">{{ (profile.display_name || profile.username || '?').charAt(0).toUpperCase() }}</div>
           <div class="profile-meta">
-            <h1 class="profile-display">{{ profile.display_name || `@${profile.username}` }}</h1>
-            <div class="profile-handle">@{{ profile.username }}</div>
+            <h1 class="profile-display">{{ profileIdentity.title }}</h1>
+            <div v-if="profileIdentity.handle" class="profile-handle">{{ profileIdentity.handle }}</div>
             <div class="profile-counts">
               <span>{{ followerLabel(profile.followers_count) }}</span>
               <span class="dot">·</span>
@@ -74,6 +74,19 @@
           <div class="col-card-count">{{ cardCountLabel(col.card_count) }}</div>
         </router-link>
       </div>
+
+      <div v-if="profile.next_offset !== null && profile.next_offset !== undefined" class="load-more-wrap">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          :disabled="loadingMore"
+          data-testid="load-more-btn"
+          @click="loadMore"
+        >
+          <span v-if="loadingMore" class="spinner spinner-muted"></span>
+          <span v-else>{{ t('profile.loadMore') }}</span>
+        </button>
+      </div>
     </template>
 
     <ConfirmDialog
@@ -92,7 +105,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userProfile, follow, unfollow } from '../api.js'
-import { followButtonState } from '../follow.js'
+import { followButtonState, appendProfilePage, formatUserIdentity } from '../follow.js'
 import { store } from '../store.js'
 import { t } from '../i18n.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -101,12 +114,14 @@ const route = useRoute()
 
 const profile            = ref(null)
 const loading            = ref(true)
+const loadingMore        = ref(false)
 const notFound           = ref(false)
 const error              = ref('')
 const actionError        = ref('')
 const busyFollow         = ref(false)
 const confirmingUnfollow = ref(false)
 
+const profileIdentity = computed(() => formatUserIdentity(profile.value))
 const buttonState = computed(() => followButtonState(profile.value?.follow_status))
 
 const buttonLabel = computed(() => {
@@ -121,6 +136,7 @@ const cardCountLabel = (n) => ((n ?? 0) === 1 ? t('profile.cardCountOne') : t('p
 async function loadProfile(rawUsername) {
   const username = String(rawUsername || '').replace(/^@/, '')
   loading.value = true
+  loadingMore.value = false
   notFound.value = false
   error.value = ''
   actionError.value = ''
@@ -135,6 +151,20 @@ async function loadProfile(rawUsername) {
     else error.value = e.message
   } finally {
     loading.value = false
+  }
+}
+
+async function loadMore() {
+  if (!profile.value || profile.value.next_offset == null || loadingMore.value) return
+  loadingMore.value = true
+  actionError.value = ''
+  try {
+    const page = await userProfile(profile.value.username, { offset: profile.value.next_offset })
+    profile.value = appendProfilePage(profile.value, page)
+  } catch (e) {
+    actionError.value = e.message
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -236,4 +266,5 @@ async function doUnfollow() {
 .col-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .col-card-title { font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
 .col-card-count { font-size: 13px; color: var(--text-muted); }
+.load-more-wrap { display: flex; justify-content: center; margin-top: 24px; }
 </style>

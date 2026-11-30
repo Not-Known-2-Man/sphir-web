@@ -166,8 +166,15 @@ export const following = () => req('/following')
 export const removeFollower = (username) =>
   req(`/followers/${encodeURIComponent(username)}`, { method: 'DELETE' })
 
-export const userProfile = (username) =>
-  req(`/users/${encodeURIComponent(username)}/profile`)
+export const userProfile = (username, { offset, limit } = {}) => {
+  const query = {}
+  if (offset !== undefined && offset !== null) query.offset = offset
+  if (limit !== undefined && limit !== null) query.limit = limit
+  return req(
+    `/users/${encodeURIComponent(username)}/profile`,
+    Object.keys(query).length ? { query } : {},
+  )
+}
 
 export const userCollection = (username, id) =>
   req(`/users/${encodeURIComponent(username)}/collections/${encodeURIComponent(id)}`)
