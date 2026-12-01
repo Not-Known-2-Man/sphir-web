@@ -4,15 +4,16 @@ const BASE = '/api/v1'
 
 function authHeaders(authed) {
   const h = { 'Content-Type': 'application/json' }
+  let token = null
   if (authed) {
-    const token  = localStorage.getItem('sphir_token')
+    token        = localStorage.getItem('sphir_token')
     const uid    = localStorage.getItem('sphir_uid')
     const client = localStorage.getItem('sphir_client')
     if (token)  h['Authorization'] = `Bearer ${token}`
     if (uid)    h['uid'] = uid
     if (client) h['client'] = client
   }
-  return h
+  return { headers: h, token }
 }
 
 function clearSession() {
@@ -24,14 +25,17 @@ function clearSession() {
 async function req(path, { method = 'GET', body, authed = true, query } = {}) {
   let url = `${BASE}${path}`
   if (query) url += '?' + new URLSearchParams(query)
+  const { headers, token: sentToken } = authHeaders(authed)
   const res = await fetch(url, {
     method,
-    headers: authHeaders(authed),
+    headers,
     body: body ? JSON.stringify(body) : undefined
   })
   if (res.status === 401 && authed) {
-    clearSession()
-    window.location.href = '/login?reason=session_expired'
+    if (localStorage.getItem('sphir_token') === sentToken) {
+      clearSession()
+      window.location.href = '/login?reason=session_expired'
+    }
     throw new Error(t('api.sessionExpired'))
   }
   if (!res.ok) {
