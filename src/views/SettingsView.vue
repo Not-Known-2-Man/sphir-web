@@ -210,6 +210,7 @@ import {
   unfollow as apiUnfollow,
 } from '../api.js'
 import { normalizeUsername, formatUserIdentity } from '../follow.js'
+import { createLatest } from '../latestOnly.js'
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 import { useToast } from '../composables/useToast.js'
@@ -274,24 +275,32 @@ async function submitUsername() {
   }
 }
 
+const latestList = createLatest()
+
 async function toggleTab(tab) {
   if (activeTab.value === tab) {
+    latestList.invalidate()
     activeTab.value = null
+    loadingList.value = false
     return
   }
+  const req = latestList.next()
   activeTab.value = tab
   loadingList.value = true
   listError.value = ''
   try {
+    const data = tab === 'followers' ? await apiFollowers() : await apiFollowing()
+    if (!req.isCurrent()) return
     if (tab === 'followers') {
-      followersList.value = (await apiFollowers()) || []
+      followersList.value = data || []
     } else {
-      followingList.value = (await apiFollowing()) || []
+      followingList.value = data || []
     }
   } catch (e) {
+    if (!req.isCurrent()) return
     listError.value = e.message
   } finally {
-    loadingList.value = false
+    if (req.isCurrent()) loadingList.value = false
   }
 }
 

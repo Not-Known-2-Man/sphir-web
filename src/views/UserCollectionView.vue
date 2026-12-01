@@ -72,6 +72,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userCollection } from '../api.js'
 import { safeLink } from '../share.js'
+import { createLatest } from '../latestOnly.js'
 import { typeLabel } from '../cardTypes.js'
 import CardKindBadge from '../components/CardKindBadge.vue'
 import { t } from '../i18n.js'
@@ -94,7 +95,10 @@ function visibleTags(card) {
   return raw.filter(tag => typeof tag === 'string' && !tag.startsWith('_'))
 }
 
+const latestLoad = createLatest()
+
 async function load() {
+  const req = latestLoad.next()
   loading.value = true
   notFound.value = false
   error.value = ''
@@ -102,14 +106,16 @@ async function load() {
   cards.value = []
   try {
     const data = await userCollection(username.value, String(route.params.id || ''))
+    if (!req.isCurrent()) return
     collection.value = data?.collection || null
     cards.value = Array.isArray(data?.cards) ? data.cards : []
     if (!collection.value) notFound.value = true
   } catch (e) {
+    if (!req.isCurrent()) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message
   } finally {
-    loading.value = false
+    if (req.isCurrent()) loading.value = false
   }
 }
 

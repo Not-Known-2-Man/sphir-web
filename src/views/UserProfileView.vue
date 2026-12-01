@@ -106,6 +106,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userProfile, follow, unfollow } from '../api.js'
 import { followButtonState, appendProfilePage, formatUserIdentity } from '../follow.js'
+import { createLatest } from '../latestOnly.js'
 import { store } from '../store.js'
 import { t } from '../i18n.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -133,7 +134,10 @@ const buttonLabel = computed(() => {
 const followerLabel = (n) => ((n ?? 0) === 1 ? t('profile.followersCountOne') : t('profile.followersCount', { count: n ?? 0 }))
 const cardCountLabel = (n) => ((n ?? 0) === 1 ? t('profile.cardCountOne') : t('profile.cardCount', { count: n ?? 0 }))
 
+const latestProfile = createLatest()
+
 async function loadProfile(rawUsername) {
+  const req = latestProfile.next()
   const username = String(rawUsername || '').replace(/^@/, '')
   loading.value = true
   loadingMore.value = false
@@ -144,27 +148,34 @@ async function loadProfile(rawUsername) {
   try {
     if (!store.isGuest && !store.username) {
       await store.refreshUsername()
+      if (!req.isCurrent()) return
     }
-    profile.value = await userProfile(username)
+    const res = await userProfile(username)
+    if (!req.isCurrent()) return
+    profile.value = res
   } catch (e) {
+    if (!req.isCurrent()) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message
   } finally {
-    loading.value = false
+    if (req.isCurrent()) loading.value = false
   }
 }
 
 async function loadMore() {
   if (!profile.value || profile.value.next_offset == null || loadingMore.value) return
+  const req = latestProfile.next()
   loadingMore.value = true
   actionError.value = ''
   try {
     const page = await userProfile(profile.value.username, { offset: profile.value.next_offset })
+    if (!req.isCurrent()) return
     profile.value = appendProfilePage(profile.value, page)
   } catch (e) {
+    if (!req.isCurrent()) return
     actionError.value = e.message
   } finally {
-    loadingMore.value = false
+    if (req.isCurrent()) loadingMore.value = false
   }
 }
 

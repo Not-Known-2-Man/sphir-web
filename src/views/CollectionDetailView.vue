@@ -270,6 +270,7 @@ import ShareDialog      from '../components/ShareDialog.vue'
 import CardLockBadge    from '../components/CardLockBadge.vue'
 import CardKindBadge    from '../components/CardKindBadge.vue'
 import { kindsPresent, filterByKind } from '../contentKind.js'
+import { createLatest } from '../latestOnly.js'
 import { TYPE_EMOJI, typeLabel, parseTags, visibleTags, cardPrice, cardInFolder } from '../cardTypes.js'
 import { t, formatDate } from '../i18n.js'
 
@@ -338,18 +339,32 @@ const relatedCards    = ref([])
 const loadingRelated  = ref(false)
 const relatedError    = ref('')
 
+const latestPage    = createLatest()
+const latestCards   = createLatest()
+const latestRelated = createLatest()
+
 async function loadPage() {
+  const req = latestPage.next()
+  latestCards.invalidate()
+  latestRelated.invalidate()
   const id = route.params.id
   loadingCol.value = true; colError.value = ''
+  loadingCards.value = false; loadingRelated.value = false
   detailCard.value = null
   try {
     const cols = await fetchCollections()
+    if (!req.isCurrent()) return
     allCollections.value = cols ?? []
     collection.value = cols?.find(c => String(c.id) === String(id)) ?? null
     if (!collection.value) { colError.value = t('colDetail.notFound'); return }
-  } catch (e) { colError.value = e.message; return }
-  finally { loadingCol.value = false }
-  await Promise.all([loadCards(), loadRelatedCards()])
+  } catch (e) {
+    if (!req.isCurrent()) return
+    colError.value = e.message
+    return
+  } finally {
+    if (req.isCurrent()) loadingCol.value = false
+  }
+  await Promise.all([loadCards(id), loadRelatedCards(id)])
 }
 
 onMounted(loadPage)
@@ -357,24 +372,39 @@ watch(() => route.params.id, (newId, oldId) => {
   if (newId && newId !== oldId) loadPage()
 })
 
-async function loadCards() {
+async function loadCards(id = route.params.id) {
+  const req = latestCards.next()
   loadingCards.value = true; cardsError.value = ''
   try {
     const all = await fetchAllCards()
-    cards.value = all.filter(b => cardInFolder(b, route.params.id))
-  } catch (e) { cardsError.value = e.message }
-  finally { loadingCards.value = false }
+    if (!req.isCurrent()) return
+    cards.value = all.filter(b => cardInFolder(b, id))
+  } catch (e) {
+    if (!req.isCurrent()) return
+    cardsError.value = e.message
+  } finally {
+    if (req.isCurrent()) loadingCards.value = false
+  }
 }
 
-async function loadRelatedCards() {
-  if (!canRelated.value) { relatedCards.value = []; return }
+async function loadRelatedCards(id = route.params.id) {
+  if (!canRelated.value) {
+    latestRelated.invalidate()
+    relatedCards.value = []
+    loadingRelated.value = false
+    return
+  }
+  const req = latestRelated.next()
   loadingRelated.value = true; relatedError.value = ''
   try {
-    relatedCards.value = await fetchRelated('collection', route.params.id)
+    const res = await fetchRelated('collection', id)
+    if (!req.isCurrent()) return
+    relatedCards.value = res
   } catch (e) {
+    if (!req.isCurrent()) return
     relatedError.value = e.message || t('related.loadError')
   } finally {
-    loadingRelated.value = false
+    if (req.isCurrent()) loadingRelated.value = false
   }
 }
 
