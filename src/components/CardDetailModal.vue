@@ -228,6 +228,7 @@ import { useRouter } from 'vue-router'
 import { setCardFolders, fetchRelated, addRelated, removeRelated, fetchAllCards, fetchCollections } from '../api.js'
 import { store } from '../store.js'
 import { filterRelatedCandidates } from '../related.js'
+import { createLatest } from '../latestOnly.js'
 import { typeLabel, parseTags, cardPrice, cardFolderIds } from '../cardTypes.js'
 import CardLockBadge from './CardLockBadge.vue'
 import CardKindBadge from './CardKindBadge.vue'
@@ -247,15 +248,26 @@ const related = ref([])
 const loadingRelated = ref(false)
 const relatedError = ref('')
 
+const latestRelated = createLatest()
+
 async function loadRelated() {
-  if (!canRelated.value || !props.card?.id) { related.value = []; return }
+  if (!canRelated.value || !props.card?.id) {
+    latestRelated.invalidate()
+    related.value = []
+    loadingRelated.value = false
+    return
+  }
+  const req = latestRelated.next()
   loadingRelated.value = true; relatedError.value = ''
   try {
-    related.value = await fetchRelated('card', props.card.id)
+    const res = await fetchRelated('card', props.card.id)
+    if (!req.isCurrent()) return
+    related.value = res
   } catch (e) {
+    if (!req.isCurrent()) return
     relatedError.value = e.message || t('related.loadError')
   } finally {
-    loadingRelated.value = false
+    if (req.isCurrent()) loadingRelated.value = false
   }
 }
 
