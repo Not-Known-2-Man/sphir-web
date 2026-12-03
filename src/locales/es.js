@@ -432,4 +432,7 @@ export default {
   'clips.savedToMyClips': 'Guardado en Mis clips',
   'clips.failedSave': 'No se pudo guardar el clip',
   'clips.failedDelete': 'No se pudo eliminar el clip',
+  'clips.needTitle': 'Agrega un título para conservar este clip.',
+  'clips.needCollection': 'Elige al menos una colección para conservar este clip.',
+  'clips.seeAll': 'Ver todos',
 }

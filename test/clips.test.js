@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { CLIP_LIFETIME_DAYS, clipWarningLevel, daysLeft } from '../src/clips.js'
+import { CLIP_LIFETIME_DAYS, clipWarningLevel, daysLeft, promoteClip } from '../src/clips.js'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-12-03T12:00:00.000Z')
@@ -100,5 +100,52 @@ describe('destinationPayload (+ Card destination)', () => {
   })
   it('nothing picked sends no destination (the API falls back to Unfiled Cards)', () => {
     assert.deepEqual(destinationPayload(''), {})
+  })
+})
+
+describe('promoteClip (Save to collection(s) from the clip editor)', () => {
+  const clip = { id: 7, title: 'Coral reef', description: 'Old text', clip_expires_at: '2026-12-30T00:00:00.000Z' }
+
+  function fakeApi() {
+    const calls = []
+    return {
+      calls,
+      updateCard: async (id, body) => { calls.push(['updateCard', id, body]) },
+      setCardFolders: async (id, ids) => { calls.push(['setCardFolders', id, ids]) },
+    }
+  }
+
+  it('saves the edits first, then files the clip in the picked collections', async () => {
+    const api = fakeApi()
+    await promoteClip(api, clip, { title: ' Coral reef wonders ', description: 'Old text' }, ['3', '9'])
+    assert.deepEqual(api.calls, [
+      ['updateCard', 7, { title: 'Coral reef wonders' }],
+      ['setCardFolders', 7, ['3', '9']],
+    ])
+  })
+
+  it('skips the edit request when nothing changed', async () => {
+    const api = fakeApi()
+    await promoteClip(api, clip, { title: 'Coral reef', description: 'Old text' }, ['3'])
+    assert.deepEqual(api.calls, [['setCardFolders', 7, ['3']]])
+  })
+
+  it('refuses without a collection and sends nothing', async () => {
+    const api = fakeApi()
+    await assert.rejects(() => promoteClip(api, clip, { title: 'X', description: '' }, []))
+    assert.deepEqual(api.calls, [])
+  })
+
+  it('refuses an empty title and sends nothing', async () => {
+    const api = fakeApi()
+    await assert.rejects(() => promoteClip(api, clip, { title: '  ', description: '' }, ['3']))
+    assert.deepEqual(api.calls, [])
+  })
+
+  it('does not file the clip when saving the edits fails', async () => {
+    const api = fakeApi()
+    api.updateCard = async () => { throw new Error('boom') }
+    await assert.rejects(() => promoteClip(api, clip, { title: 'New', description: '' }, ['3']), /boom/)
+    assert.deepEqual(api.calls, [])
   })
 })

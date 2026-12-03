@@ -68,3 +68,20 @@ export function clipSite(clip) {
     return clip.website
   }
 }
+
+/**
+ * Save to collection(s) from the clip editor (odd/tasks/clips.md S5, S6): saves the changed title and
+ * description (the clip stays a clip if this fails), then files it in the picked collections, which
+ * makes it a True Card. `api` is { updateCard, setCardFolders } from api.js.
+ */
+export async function promoteClip(api, clip, draft, folderIds) {
+  const title = (draft?.title ?? '').trim()
+  const description = (draft?.description ?? '').trim()
+  if (!title) throw new Error(t('clips.needTitle'))
+  if (!folderIds?.length) throw new Error(t('clips.needCollection'))
+  const edits = {}
+  if (title !== (clip.title ?? '')) edits.title = title
+  if (description !== (clip.description ?? '')) edits.description = description
+  if (Object.keys(edits).length) await api.updateCard(clip.id, edits)
+  await api.setCardFolders(clip.id, folderIds)
+}

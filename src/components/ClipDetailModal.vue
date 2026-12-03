@@ -7,9 +7,16 @@
         </div>
 
         <div class="modal-body">
-          <h2 class="clip-modal-title">{{ clip.title }}</h2>
           <div v-if="site" class="clip-modal-site">{{ site }}</div>
-          <p v-if="clip.description" class="clip-modal-desc">{{ clip.description }}</p>
+          <!-- Sphir Clip editor (S5): edit before saving to collection(s). -->
+          <div class="field">
+            <label>{{ t('cardModal.titleLabel') }}</label>
+            <input v-model="draft.title" type="text" />
+          </div>
+          <div class="field">
+            <label>{{ t('cardModal.descriptionLabel') }}</label>
+            <textarea v-model="draft.description" rows="3"></textarea>
+          </div>
           <a v-if="clip.website" :href="link" target="_blank" rel="noopener" class="clip-modal-link">{{ t('common.openUrl') }}</a>
 
           <div class="clip-modal-sunset" :class="`sunset-${level}`">
@@ -28,7 +35,7 @@
           <div v-if="saveError" class="error-msg">{{ saveError }}</div>
 
           <div class="clip-actions">
-            <button class="btn btn-primary btn-sm" :disabled="!selected.length || saving || deleting" @click="save">
+            <button class="btn btn-primary btn-sm" :disabled="!selected.length || !draft.title.trim() || saving || deleting" @click="save">
               {{ saving ? t('clips.saving') : t('clips.saveTo') }}
             </button>
             <button class="btn btn-ghost btn-sm" @click="$emit('close')">{{ t('clips.back') }}</button>
@@ -43,9 +50,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { setCardFolders } from '../api.js'
-import { clipWarningLevel, clipImage, clipSite, sunsetLabel } from '../clips.js'
+import { ref, reactive, computed } from 'vue'
+import { updateCard, setCardFolders } from '../api.js'
+import { clipWarningLevel, clipImage, clipSite, sunsetLabel, promoteClip } from '../clips.js'
 import { t } from '../i18n.js'
 
 const props = defineProps({
@@ -57,6 +64,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved', 'delete'])
 
 const selected  = ref([])
+const draft     = reactive({ title: props.clip.title ?? '', description: props.clip.description ?? '' })
 const saving    = ref(false)
 const saveError = ref('')
 
@@ -72,7 +80,7 @@ async function save() {
   saving.value = true
   saveError.value = ''
   try {
-    await setCardFolders(props.clip.id, selected.value)
+    await promoteClip({ updateCard, setCardFolders }, props.clip, draft, selected.value)
     emit('saved', props.clip.id)
   } catch (e) {
     saveError.value = e.message || t('clips.failedSave')
@@ -86,9 +94,7 @@ async function save() {
 .clip-modal { max-width: 520px; }
 .clip-modal-img-wrap { background: var(--surface-2); border-radius: var(--radius-xl) var(--radius-xl) 0 0; overflow: hidden; }
 .clip-modal-img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
-.clip-modal-title { font-size: 20px; font-weight: 600; color: var(--title); overflow-wrap: anywhere; margin-bottom: 4px; }
 .clip-modal-site { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
-.clip-modal-desc { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 10px; overflow-wrap: anywhere; }
 .clip-modal-link { display: inline-block; font-size: 13px; color: var(--accent); margin-bottom: 14px; }
 .clip-modal-link:hover { text-decoration: underline; }
 .clip-modal-sunset { font-size: 13px; color: var(--text-light); margin-bottom: 18px; }
