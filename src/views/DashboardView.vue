@@ -380,6 +380,12 @@ function askDeleteCollection(col) { confirmTarget.value = col }
 function openCardModal(card) { editingCard.value = card; cardModalOpen.value = true }
 
 function onCardSaved(result) {
+  // A new clip lives in My clips, never in the dashboard's card lists.
+  if (result?.clip_expires_at) {
+    success(t('clips.savedToMyClips'))
+    cardModalOpen.value = false
+    return
+  }
   if (result?.id && result?.folder_id) {
     allCards.value = allCards.value.filter(c => String(c.id) !== String(result.id))
   } else if (result?.id && !result?.folder_id) {

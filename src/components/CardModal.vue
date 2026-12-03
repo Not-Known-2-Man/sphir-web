@@ -122,6 +122,7 @@
               <label>{{ t('cardModal.collectionLabel') }} <span v-if="loadingFolders" class="field-hint">{{ t('common.loading') }}</span></label>
               <select v-if="allCollections.length > 0" v-model="form.folderId" :class="{ 'select-required': !form.folderId }">
                 <option value="" disabled>{{ t('cardModal.selectCollection') }}</option>
+                <option v-if="!isEdit" :value="MY_CLIPS">{{ t('nav.myClips') }}</option>
                 <option v-for="c in allCollections" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
               </select>
               <button v-if="!loadingFolders && allCollections.length > 0 && !showNewCollection"
@@ -182,6 +183,7 @@ import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
 import { CONTENT_KINDS, cardKind, kindPayload } from '../contentKind.js'
 import { store } from '../store.js'
 import { firstLine, mergeScreenshotAI } from '../screenshotAI.js'
+import { MY_CLIPS, destinationPayload } from '../clips.js'
 
 const CARD_TYPES = computed(() => [
   {
@@ -284,7 +286,8 @@ const form = reactive({
   image:       props.card?.og_image    ?? props.card?.image ?? '',
   price:       props.card?.price       ?? '',
   tagsRaw:     parseTags(props.card?.tags ?? []).filter(tTag => !tTag.startsWith('_')).join(', '),
-  folderId:    String(props.card?.folder_id ?? props.defaultFolderId ?? ''),
+  // A new card starts on My clips unless it was opened from a collection.
+  folderId:    props.card ? String(props.card.folder_id ?? '') : String(props.defaultFolderId || MY_CLIPS),
   isPrivate:   isCardPrivate(props.card),
   contentKind: cardKind(props.card) ?? '',
 })
@@ -495,7 +498,7 @@ async function fetchMeta() {
       }
       filledByAi.value = data.ai === true
       const sid = data.suggested_collection_id
-      if (sid != null && allCollections.value.some(c => String(c.id) === String(sid))) {
+      if (sid != null && form.folderId !== MY_CLIPS && allCollections.value.some(c => String(c.id) === String(sid))) {
         form.folderId = String(sid)
       }
       const incoming = (Array.isArray(data.tags) ? data.tags : []).filter(tTag => tTag && !String(tTag).startsWith('_'))
@@ -534,7 +537,7 @@ async function save() {
       tags:        [...typeTags, ...userTags],
       og_image:    form.image || '',
       price:       form.price.trim(),
-      folder_id:   form.folderId || undefined,
+      ...destinationPayload(form.folderId),
       ...privatePayload(form.isPrivate),
       ...kindPayload(form.contentKind),
     }

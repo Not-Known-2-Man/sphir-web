@@ -6,6 +6,14 @@ import { t, formatDate } from './i18n.js'
 
 export const CLIP_LIFETIME_DAYS = 30
 
+// "+ Card" destination: My clips (the default for a new card) or a collection id (odd/tasks/clips.md S4).
+export const MY_CLIPS = 'my-clips'
+
+export function destinationPayload(folderId) {
+  if (folderId === MY_CLIPS) return { clip: true }
+  return folderId ? { folder_id: folderId } : {}
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 const LIFETIME_MS = CLIP_LIFETIME_DAYS * DAY_MS
 const WARNING_AT = 0.8

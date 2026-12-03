@@ -87,3 +87,18 @@ describe('sunsetLabel, clipSite (display)', () => {
     assert.equal(clipSite({}), '')
   })
 })
+
+// L8: the web "+ Card" defaults to My clips; a picked collection makes a True Card.
+import { MY_CLIPS, destinationPayload } from '../src/clips.js'
+
+describe('destinationPayload (+ Card destination)', () => {
+  it('My clips creates a clip with no collection', () => {
+    assert.deepEqual(destinationPayload(MY_CLIPS), { clip: true })
+  })
+  it('a collection id saves a regular card in it', () => {
+    assert.deepEqual(destinationPayload('12'), { folder_id: '12' })
+  })
+  it('nothing picked sends no destination (the API falls back to Unfiled Cards)', () => {
+    assert.deepEqual(destinationPayload(''), {})
+  })
+})

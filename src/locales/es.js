@@ -429,6 +429,7 @@ export default {
   'clips.deleting': 'Eliminando…',
   'clips.saved': 'Clip guardado en tus colecciones',
   'clips.deleted': 'Clip eliminado',
+  'clips.savedToMyClips': 'Guardado en Mis clips',
   'clips.failedSave': 'No se pudo guardar el clip',
   'clips.failedDelete': 'No se pudo eliminar el clip',
 }
