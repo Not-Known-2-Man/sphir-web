@@ -28,6 +28,7 @@
               @click="setLocale('es')"
             >{{ t('lang.es') }}</button>
           </div>
+          <router-link to="/clips" class="header-search">{{ t('nav.myClips') }}</router-link>
           <button class="header-card-btn" @click="handleCreateCard">{{ t('nav.addCard') }}</button>
           <router-link v-if="!store.isGuest" to="/inbox" class="header-icon-btn" :title="t('nav.notifications')" :aria-label="t('nav.notifications')">
             <img src="/assets/notification.png" alt="" width="25" height="25" />
@@ -93,6 +94,10 @@
           <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           {{ t('nav.myArchive') }}
         </button>
+        <router-link to="/clips" class="side-menu-item" @click="menuOpen = false">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          {{ t('nav.myClips') }}
+        </router-link>
         <router-link to="/settings" class="side-menu-item" @click="menuOpen = false">
           <svg viewBox="0 0 24 24"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg>
           {{ t('nav.accountSettings') }}

@@ -34,6 +34,9 @@
       </div>
     </div>
 
+    <!-- My clips first (odd/tasks/clips.md S5, L12) -->
+    <ClipsSection ref="clipsSection" compact class="dashboard-clips" @promoted="onClipPromoted" />
+
     <!-- Loading / error -->
     <div v-if="loadingCollections" class="state-loading">
       <div class="spinner-page"></div><p>{{ t('common.loading') }}</p>
@@ -230,6 +233,7 @@ import { store } from '../store.js'
 import { useToast } from '../composables/useToast.js'
 import CollectionModal  from '../components/CollectionModal.vue'
 import CardModal        from '../components/CardModal.vue'
+import ClipsSection     from '../components/ClipsSection.vue'
 import ConfirmDialog    from '../components/ConfirmDialog.vue'
 import ShareDialog      from '../components/ShareDialog.vue'
 import CardDetailModal  from '../components/CardDetailModal.vue'
@@ -377,9 +381,21 @@ function onCollectionSaved(result) {
 }
 
 function askDeleteCollection(col) { confirmTarget.value = col }
+const clipsSection = ref(null)
+
+// A clip saved to collection(s) is now a True Card: show it in its collections.
+function onClipPromoted() { loadCollections(); loadAllCards() }
+
 function openCardModal(card) { editingCard.value = card; cardModalOpen.value = true }
 
 function onCardSaved(result) {
+  // A new clip lives in My clips, never in the dashboard's card lists.
+  if (result?.clip_expires_at) {
+    success(t('clips.savedToMyClips'))
+    cardModalOpen.value = false
+    clipsSection.value?.reload()
+    return
+  }
   if (result?.id && result?.folder_id) {
     allCards.value = allCards.value.filter(c => String(c.id) !== String(result.id))
   } else if (result?.id && !result?.folder_id) {
@@ -409,6 +425,7 @@ async function doDelete() {
 </script>
 
 <style scoped>
+.dashboard-clips { margin-bottom: 40px; }
 /* Page background */
 .sphirs-page {
   min-height: calc(100vh - var(--header-h));
