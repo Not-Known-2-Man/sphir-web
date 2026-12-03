@@ -11,6 +11,7 @@ const routes = [
   { path: '/u/:username',       component: () => import('./views/UserProfileView.vue'),      meta: { requiresAuth: true } },
   { path: '/u/:username/c/:id', component: () => import('./views/UserCollectionView.vue'),   meta: { requiresAuth: true } },
   { path: '/inbox',             component: () => import('./views/InboxView.vue'),            meta: { requiresAuth: true } },
+  { path: '/clips',             component: () => import('./views/ClipsView.vue'),            meta: { requiresAuth: true } },
   // Public share page: no login (odd/tasks/public-share-link.md S6).
   { path: '/s/:token',          component: () => import('./views/PublicShareView.vue') },
   { path: '/:pathMatch(.*)*',   redirect: '/' }

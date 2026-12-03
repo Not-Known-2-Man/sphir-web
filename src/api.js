@@ -91,6 +91,13 @@ export const createCard = (body)      => req('/businesses',      { method: 'POST
 export const updateCard = (id, body)  => req(`/businesses/${id}`, { method: 'PUT',   body })
 export const deleteCard = (id)        => req(`/businesses/${id}`, { method: 'DELETE' })
 
+// Temporary clips (odd/tasks/clips.md): the user's live clips, newest first. Saving a clip to
+// collections (setCardFolders) makes it a regular card; deleteCard removes it.
+export async function fetchClips() {
+  const data = await req('/clips')
+  return Array.isArray(data) ? data : []
+}
+
 // Replace a card's collection membership (first id = primary folder_id). Returns the card.
 export const setCardFolders = (id, folderIds) =>
   req(`/businesses/${id}/folders`, { method: 'PUT', body: { folder_ids: folderIds } })
