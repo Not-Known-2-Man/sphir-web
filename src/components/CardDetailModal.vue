@@ -36,8 +36,8 @@
 
           <!-- Website link -->
           <a
-            v-if="card.website"
-            :href="normalizeUrl(card.website)"
+            v-if="cardLink(card.website)"
+            :href="cardLink(card.website)"
             target="_blank"
             rel="noopener"
             class="detail-website"
@@ -49,6 +49,7 @@
             </svg>
             <span>{{ card.website }}</span>
           </a>
+          <p v-else-if="card.website" class="detail-desc">{{ card.website }}</p>
 
           <!-- Tags (User Content - not translated) -->
           <div v-if="tags.length" class="detail-tags">
@@ -152,8 +153,8 @@
               {{ t('common.delete') }}
             </button>
             <a
-              v-if="card.website"
-              :href="normalizeUrl(card.website)"
+              v-if="cardLink(card.website)"
+              :href="cardLink(card.website)"
               target="_blank"
               rel="noopener"
               class="det-btn det-btn-url"
@@ -229,6 +230,7 @@ import { setCardFolders, fetchRelated, addRelated, removeRelated, fetchAllCards,
 import { store } from '../store.js'
 import { filterRelatedCandidates } from '../related.js'
 import { createLatest } from '../latestOnly.js'
+import { cardLink } from '../cardLink.js'
 import { typeLabel, parseTags, cardPrice, cardFolderIds } from '../cardTypes.js'
 import CardLockBadge from './CardLockBadge.vue'
 import CardKindBadge from './CardKindBadge.vue'
@@ -406,10 +408,6 @@ const collectionName = computed(() => {
     .filter(Boolean).join(', ')
 })
 
-function normalizeUrl(url) {
-  if (!url) return '#'
-  return url.startsWith('http') ? url : `https://${url}`
-}
 </script>
 
 <style scoped>

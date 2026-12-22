@@ -125,21 +125,24 @@
 
               <!-- ⑤ Website URL with favicon (optional) -->
               <a
-                v-if="card.website"
-                :href="normalizeUrl(card.website)"
+                v-if="cardLink(card.website)"
+                :href="cardLink(card.website)"
                 target="_blank"
                 rel="noopener"
                 class="biz-website"
                 @click.stop
               >
                 <img
-                  :src="`https://www.google.com/s2/favicons?domain=${encodeURIComponent(normalizeUrl(card.website))}&sz=16`"
+                  :src="faviconUrl(card.website)"
                   class="biz-favicon"
                   alt=""
                   loading="lazy"
                 />
                 <span class="biz-website-text">{{ card.website }}</span>
               </a>
+              <div v-else-if="card.website" class="biz-website">
+                <span class="biz-website-text">{{ card.website }}</span>
+              </div>
 
               <!-- ⑥ Tags (optional, User Content - not translated) -->
               <div v-if="visibleTags(card).length" class="biz-tags-row">
@@ -159,8 +162,8 @@
                 </button>
                 <div class="biz-footer-right">
                   <a
-                    v-if="card.website"
-                    :href="normalizeUrl(card.website)"
+                    v-if="cardLink(card.website)"
+                    :href="cardLink(card.website)"
                     target="_blank"
                     rel="noopener"
                     class="biz-icon-btn ext"
@@ -271,6 +274,7 @@ import CardLockBadge    from '../components/CardLockBadge.vue'
 import CardKindBadge    from '../components/CardKindBadge.vue'
 import { kindsPresent, filterByKind } from '../contentKind.js'
 import { createLatest } from '../latestOnly.js'
+import { cardLink, faviconUrl } from '../cardLink.js'
 import { TYPE_EMOJI, typeLabel, parseTags, visibleTags, cardPrice, cardInFolder } from '../cardTypes.js'
 import { t, formatDate } from '../i18n.js'
 
@@ -329,11 +333,6 @@ function cardImage(card) {
   return card.image || card.photo_url || card.og_image || card.thumbnail || null
 }
 function privacyClass(p) { return `badge-${p || 'private'}` }
-function normalizeUrl(url) {
-  if (!url) return '#'
-  return url.startsWith('http') ? url : `https://${url}`
-}
-
 const canRelated      = computed(() => store.isLoggedIn && !store.isGuest)
 const relatedCards    = ref([])
 const loadingRelated  = ref(false)
@@ -646,7 +645,7 @@ async function doDeleteCard(id) {
   font-size: 12px; color: #8A7A5E;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.biz-website:hover .biz-website-text { text-decoration: underline; }
+a.biz-website:hover .biz-website-text { text-decoration: underline; }
 
 /* ⑥ Tags */
 .biz-tags-row {

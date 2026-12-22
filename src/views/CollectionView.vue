@@ -100,13 +100,14 @@
                   <div class="card-title">{{ card.title }}</div>
                   <div class="card-desc" v-if="card.description">{{ card.description }}</div>
                   <a
-                    v-if="card.website"
-                    :href="normalizeUrl(card.website)"
+                    v-if="cardLink(card.website)"
+                    :href="cardLink(card.website)"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="card-url"
                     @click.stop
                   >{{ card.website }}</a>
+                  <div v-else-if="card.website" class="card-desc">{{ card.website }}</div>
                 </div>
                 <div class="card-actions">
                   <button class="btn-icon btn-edit" :title="t('common.edit')" @click="openEdit(card)">
@@ -185,6 +186,7 @@ import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 import CardLockBadge from '../components/CardLockBadge.vue'
 import CardKindBadge from '../components/CardKindBadge.vue'
+import { cardLink } from '../cardLink.js'
 import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
 
 const route  = useRoute()
@@ -217,11 +219,6 @@ function parseTags(tags) {
 
 function tagsFromRaw(raw) {
   return raw.split(',').map(tTag => tTag.trim()).filter(Boolean)
-}
-
-function normalizeUrl(url) {
-  if (!url) return '#'
-  return url.startsWith('http') ? url : `https://${url}`
 }
 
 onMounted(async () => {
