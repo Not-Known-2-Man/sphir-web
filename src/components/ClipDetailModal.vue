@@ -17,7 +17,7 @@
             <label>{{ t('cardModal.descriptionLabel') }}</label>
             <textarea v-model="draft.description" rows="3"></textarea>
           </div>
-          <a v-if="clip.website" :href="link" target="_blank" rel="noopener" class="clip-modal-link">{{ t('common.openUrl') }}</a>
+          <a v-if="link" :href="link" target="_blank" rel="noopener" class="clip-modal-link">{{ t('common.openUrl') }}</a>
 
           <div class="clip-modal-sunset" :class="`sunset-${level}`">
             {{ sunsetLabel(clip, now) }}
@@ -53,6 +53,7 @@
 import { ref, reactive, computed } from 'vue'
 import { updateCard, setCardFolders } from '../api.js'
 import { clipWarningLevel, clipImage, clipSite, sunsetLabel, promoteClip } from '../clips.js'
+import { cardLink } from '../cardLink.js'
 import { t } from '../i18n.js'
 
 const props = defineProps({
@@ -71,10 +72,7 @@ const saveError = ref('')
 const img   = computed(() => clipImage(props.clip))
 const site  = computed(() => clipSite(props.clip))
 const level = computed(() => clipWarningLevel(props.clip, props.now))
-const link  = computed(() => {
-  const url = props.clip.website || ''
-  return url.startsWith('http') ? url : `https://${url}`
-})
+const link  = computed(() => cardLink(props.clip.website))
 
 async function save() {
   saving.value = true
