@@ -180,6 +180,16 @@
       <p class="sign-out-note">{{ t('settings.signOutNote') }}</p>
     </section>
 
+    <!-- Legal & Support -->
+    <section class="settings-card">
+      <div class="section-label">{{ t('settings.legalSection') }}</div>
+      <div class="legal-links">
+        <router-link to="/privacy" class="legal-link">{{ t('legal.privacyTitle') }}</router-link>
+        <router-link to="/terms" class="legal-link">{{ t('legal.termsTitle') }}</router-link>
+        <router-link to="/support" class="legal-link">{{ t('legal.supportTitle') }}</router-link>
+      </div>
+    </section>
+
     <!-- App info -->
     <section class="settings-card app-info-row">
       <span class="app-name">{{ t('settings.appName') }}</span>
@@ -477,6 +487,10 @@ async function doSignOut() {
 .sign-out-note { font-size: 12px; color: var(--text-light); margin-top: 10px; }
 
 .app-info-row { display: flex; justify-content: space-between; align-items: center; }
+
+.legal-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.legal-link { font-size: 14px; font-weight: 500; color: var(--accent); text-decoration: none; }
+.legal-link:hover { text-decoration: underline; }
 .app-name {
   font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 700;
   letter-spacing: 1.5px; color: var(--text-muted);

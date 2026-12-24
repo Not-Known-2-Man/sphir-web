@@ -285,6 +285,7 @@ export default {
   'settings.sessionSection': 'Session',
   'settings.signOut': 'Sign Out',
   'settings.signOutNote': 'Clears your session and returns you to the login screen.',
+  'settings.legalSection': 'Legal & Support',
   'settings.appName': 'SPHIR',
   'settings.appVersion': 'Web v0.1.0',
 
@@ -300,6 +301,16 @@ export default {
   'auth.guestBtn': 'Continue as Guest',
   'auth.passwordMismatch': 'Passwords do not match.',
   'auth.passwordMin': 'Password must be at least 6 characters.',
+  'auth.termsNoticeBefore': 'By creating an account you accept the ',
+  'auth.termsNoticeBetween': ' and the ',
+  'auth.termsNoticeAfter': '.',
+
+  // Legal / Support Pages (LegalView.vue)
+  'legal.privacyTitle': 'Privacy Policy',
+  'legal.termsTitle': 'Terms of Use',
+  'legal.supportTitle': 'Support',
+  'legal.backToApp': '← Back to Sphir',
+  'legal.contactLabel': 'Contact:',
 
   // Login View (LoginView.vue)
   'login.welcomeBack': 'Welcome back',
