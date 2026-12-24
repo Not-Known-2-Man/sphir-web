@@ -131,4 +131,11 @@ describe('S4 locale keys and view links', () => {
     }
     assert.ok(authSrc.includes('auth.termsNoticeBefore'))
   })
+
+  it('AuthView opens the legal pages in a new tab, so the sign-up form keeps what was typed', () => {
+    const authSrc = readFileSync(join(SRC_DIR, 'views/AuthView.vue'), 'utf8')
+    const links = authSrc.match(/<router-link[^>]*to="\/(?:privacy|terms|support)"[^>]*>/g)
+    assert.ok(links.length >= 2)
+    for (const link of links) assert.match(link, /target="_blank"/)
+  })
 })

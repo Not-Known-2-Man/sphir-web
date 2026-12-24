@@ -66,7 +66,7 @@
         </div>
         <div v-if="error" class="error-msg">{{ error }}</div>
         <p class="auth-terms-notice">
-          {{ t('auth.termsNoticeBefore') }}<router-link to="/terms">{{ t('legal.termsTitle') }}</router-link>{{ t('auth.termsNoticeBetween') }}<router-link to="/privacy">{{ t('legal.privacyTitle') }}</router-link>{{ t('auth.termsNoticeAfter') }}
+          {{ t('auth.termsNoticeBefore') }}<router-link to="/terms" target="_blank" rel="noopener">{{ t('legal.termsTitle') }}</router-link>{{ t('auth.termsNoticeBetween') }}<router-link to="/privacy" target="_blank" rel="noopener">{{ t('legal.privacyTitle') }}</router-link>{{ t('auth.termsNoticeAfter') }}
         </p>
         <button type="submit" class="btn-auth-submit" :disabled="loading">
           <span v-if="loading" class="spinner spinner-dark"></span>
@@ -84,11 +84,11 @@
 
       <!-- Legal & Support links -->
       <nav class="auth-legal-links" :aria-label="t('nav.legal')">
-        <router-link to="/privacy">{{ t('legal.privacyTitle') }}</router-link>
+        <router-link to="/privacy" target="_blank" rel="noopener">{{ t('legal.privacyTitle') }}</router-link>
         <span aria-hidden="true">·</span>
-        <router-link to="/terms">{{ t('legal.termsTitle') }}</router-link>
+        <router-link to="/terms" target="_blank" rel="noopener">{{ t('legal.termsTitle') }}</router-link>
         <span aria-hidden="true">·</span>
-        <router-link to="/support">{{ t('legal.supportTitle') }}</router-link>
+        <router-link to="/support" target="_blank" rel="noopener">{{ t('legal.supportTitle') }}</router-link>
       </nav>
     </div>
   </div>
