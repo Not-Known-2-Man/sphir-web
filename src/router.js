@@ -14,6 +14,10 @@ const routes = [
   { path: '/clips',             component: () => import('./views/ClipsView.vue'),            meta: { requiresAuth: true } },
   // Public share page: no login (odd/tasks/public-share-link.md S6).
   { path: '/s/:token',          component: () => import('./views/PublicShareView.vue') },
+  // Public legal/support pages (S4): no login required.
+  { path: '/privacy', name: 'privacy', component: () => import('./views/LegalView.vue'), props: { page: 'privacy' } },
+  { path: '/support', name: 'support', component: () => import('./views/LegalView.vue'), props: { page: 'support' } },
+  { path: '/terms',   name: 'terms',   component: () => import('./views/LegalView.vue'), props: { page: 'terms' } },
   { path: '/:pathMatch(.*)*',   redirect: '/' }
 ]
 

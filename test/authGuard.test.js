@@ -90,3 +90,62 @@ describe('followers routes require login (S2, S5, S6)', () => {
     })
   }
 })
+
+describe('public legal routes (S4)', () => {
+  let router
+  const saved = {}
+  const keys = ['localStorage', 'window', 'document', 'location', 'history']
+
+  before(async () => {
+    for (const k of keys) saved[k] = Object.getOwnPropertyDescriptor(globalThis, k)
+    const fakeHistory = { state: { current: '/' }, length: 1, replaceState: () => {}, pushState: () => {}, go: () => {} }
+    const fakeLocation = { protocol: 'http:', host: 'localhost', pathname: '/', search: '', hash: '' }
+    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+    globalThis.document = {
+      documentElement: { lang: 'en' },
+      visibilityState: 'visible',
+      querySelector: () => null,
+      createElement: () => ({ content: {}, style: {} }),
+      createTextNode: () => ({}),
+      createComment: () => ({}),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+    globalThis.location = fakeLocation
+    globalThis.history = fakeHistory
+    globalThis.window = {
+      history: fakeHistory,
+      location: fakeLocation,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+    router = (await import('../src/router.js')).default
+  })
+
+  after(() => {
+    for (const k of keys) {
+      if (saved[k]) Object.defineProperty(globalThis, k, saved[k])
+      else delete globalThis[k]
+    }
+  })
+
+  for (const path of ['/privacy', '/support', '/terms']) {
+    it(`${path} resolves as a public route for signed-out, guest, and member sessions`, () => {
+      const record = router.getRoutes().find(r => r.path === path)
+      assert.ok(record, `missing route ${path}`)
+      assert.ok(!record.meta?.requiresAuth, `${path} must not require auth`)
+
+      const resolved = router.resolve(path)
+      assert.equal(resolved.matched[0]?.path, path)
+      for (const session of [signedOut, guest, member]) {
+        assert.equal(authRedirect(resolved, session), undefined)
+      }
+    })
+  }
+
+  it('still redirects unknown paths to /', () => {
+    const resolved = router.resolve('/not-a-real-page')
+    assert.equal(resolved.matched[0]?.path, '/:pathMatch(.*)*')
+    assert.equal(resolved.matched[0]?.redirect, '/')
+  })
+})

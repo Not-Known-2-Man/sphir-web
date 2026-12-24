@@ -102,14 +102,14 @@
           <svg viewBox="0 0 24 24"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg>
           {{ t('nav.accountSettings') }}
         </router-link>
-        <button class="side-menu-item" @click="menuOpen = false">
+        <router-link to="/support" class="side-menu-item" @click="menuOpen = false">
           <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.5 1.9c-.4.2-.5.5-.5.9"/><circle cx="12" cy="13.6" r=".4"/></svg>
           {{ t('nav.help') }}
-        </button>
-        <button class="side-menu-item" @click="menuOpen = false">
+        </router-link>
+        <router-link to="/terms" class="side-menu-item" @click="menuOpen = false">
           <svg viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21"/><path d="M6 9h12M8 21h8"/><circle cx="12" cy="9" r="1"/></svg>
           {{ t('nav.legal') }}
-        </button>
+        </router-link>
         <div class="side-menu-logout-wrap">
           <button class="side-menu-logout" @click="handleLogout">{{ t('nav.logOut') }}</button>
         </div>

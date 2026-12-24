@@ -65,6 +65,9 @@
           <input v-model="suConfirm" type="password" :placeholder="t('auth.confirmPlaceholder')" required />
         </div>
         <div v-if="error" class="error-msg">{{ error }}</div>
+        <p class="auth-terms-notice">
+          {{ t('auth.termsNoticeBefore') }}<router-link to="/terms">{{ t('legal.termsTitle') }}</router-link>{{ t('auth.termsNoticeBetween') }}<router-link to="/privacy">{{ t('legal.privacyTitle') }}</router-link>{{ t('auth.termsNoticeAfter') }}
+        </p>
         <button type="submit" class="btn-auth-submit" :disabled="loading">
           <span v-if="loading" class="spinner spinner-dark"></span>
           <span v-else>{{ t('auth.signUpBtn') }}</span>
@@ -78,6 +81,15 @@
           <span v-else>{{ t('auth.guestBtn') }}</span>
         </button>
       </div>
+
+      <!-- Legal & Support links -->
+      <nav class="auth-legal-links" :aria-label="t('nav.legal')">
+        <router-link to="/privacy">{{ t('legal.privacyTitle') }}</router-link>
+        <span aria-hidden="true">·</span>
+        <router-link to="/terms">{{ t('legal.termsTitle') }}</router-link>
+        <span aria-hidden="true">·</span>
+        <router-link to="/support">{{ t('legal.supportTitle') }}</router-link>
+      </nav>
     </div>
   </div>
 </template>
@@ -233,4 +245,36 @@ async function doGuest() {
 }
 .guest-link:hover:not(:disabled) { color: var(--accent-dk); text-decoration: underline; }
 .guest-link:disabled { opacity: .6; cursor: default; }
+
+.auth-terms-notice {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.5;
+  margin: 2px 0 0;
+}
+.auth-terms-notice a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.auth-legal-links {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.auth-legal-links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.auth-legal-links a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
 </style>
