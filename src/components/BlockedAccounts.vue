@@ -27,7 +27,7 @@
             <button
               type="button"
               class="btn btn-ghost btn-sm"
-              :disabled="busyUsername === user.username"
+              :disabled="Boolean(busyUsername)"
               data-testid="unblock-btn"
               @click="doUnblock(user)"
             >{{ t('blocked.unblock') }}</button>

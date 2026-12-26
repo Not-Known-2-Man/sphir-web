@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="overlay" @click.self="$emit('close')">
+    <div class="overlay" @click.self="close()">
       <div
         class="modal"
         role="dialog"
@@ -12,7 +12,7 @@
           <span id="report-dialog-title" class="modal-title">
             {{ sent ? t('report.thanks') : t('report.action') }}
           </span>
-          <button type="button" class="modal-close" :aria-label="t('common.close')" @click="$emit('close')">×</button>
+          <button type="button" class="modal-close" :aria-label="t('common.close')" :disabled="sending" @click="close()">×</button>
         </div>
 
         <div v-if="sent" class="modal-body">
@@ -20,7 +20,7 @@
             {{ offersBlock ? t('report.reviewBlock') : t('report.review') }}
           </p>
           <div class="modal-actions">
-            <button type="button" class="btn btn-primary" data-testid="report-done" @click="$emit('close')">
+            <button type="button" class="btn btn-primary" data-testid="report-done" @click="close()">
               {{ t('report.done') }}
             </button>
           </div>
@@ -59,7 +59,7 @@
           <div v-if="errorMsg" class="error-msg" data-testid="report-error">{{ errorMsg }}</div>
 
           <div class="modal-actions">
-            <button type="button" class="btn btn-ghost" :disabled="sending" @click="$emit('close')">
+            <button type="button" class="btn btn-ghost" :disabled="sending" @click="close()">
               {{ t('common.cancel') }}
             </button>
             <button
@@ -96,6 +96,11 @@ const sending  = ref(false)
 const sent     = ref(false)
 const errorMsg = ref('')
 
+// Stays open while sending, so a failure is always seen.
+function close() {
+  if (!sending.value) emit('close')
+}
+
 function onDetailsInput(e) {
   const limited = limitDetails(e.target.value)
   details.value = limited
@@ -117,7 +122,7 @@ async function submit() {
 }
 
 function onKeydown(e) {
-  if (e.key === 'Escape') emit('close')
+  if (e.key === 'Escape') close()
 }
 
 onMounted(() => document.addEventListener('keydown', onKeydown))

@@ -286,14 +286,18 @@ async function doBlock() {
   if (!profile.value || busyBlock.value) return
   busyBlock.value = true
   actionError.value = ''
+  // The user may open another page while this is sent.
+  const { username } = profile.value
+  const { path } = route
   try {
-    await blockUser(profile.value.username)
+    await blockUser(username)
     confirmingBlock.value = false
-    toast.success(t('block.done', { username: profile.value.username }))
-    router.push('/people')
+    toast.success(t('block.done', { username }))
+    if (route.path === path) router.push('/people')
   } catch (e) {
     confirmingBlock.value = false
-    actionError.value = e.message
+    if (route.path === path) actionError.value = e.message
+    else toast.error(e.message)
   } finally {
     busyBlock.value = false
   }
