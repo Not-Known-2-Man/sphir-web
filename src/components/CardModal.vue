@@ -416,6 +416,7 @@ async function addScreenshot(file) {
   ocrMessage.value = ''
   if (!IMAGE_TYPES.includes(file.type)) { ocrMessage.value = t('cardModal.imageTypeError'); return }
   const run = ++shotRun
+  const folderBefore = form.folderId
   dropPending({ shot: true })
   if (!selectedTypeKey.value) selectedTypeKey.value = 'media'
   if (step.value === 1) step.value = 2
@@ -430,9 +431,9 @@ async function addScreenshot(file) {
     kindTouched.value = false
     const consent = aiConsent()
     if (consent === true) {
-      await completeShotAI({ text, ocr, run, folderId: form.folderId })
+      await completeShotAI({ text, ocr, run, folderId: folderBefore })
     } else if (consent === null) {
-      pendingShot = { text, ocr, run, folderId: form.folderId }
+      pendingShot = { text, ocr, run, folderId: folderBefore }
       askAi()
     }
   } catch (e) {
@@ -646,7 +647,7 @@ async function fetchMeta() {
           url,
           run,
           filled: { ...pageFilled, type: selectedTypeKey.value },
-          folderId: form.folderId,
+          folderId: folderBefore,
         }
         if (aiConsent() === null) { pendingLink = link; askAi() }
       }
