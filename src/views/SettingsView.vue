@@ -190,11 +190,45 @@
       </div>
     </section>
 
+    <!-- AI (signed-in non-guests only) -->
+    <section v-if="!store.isGuest" class="settings-card">
+      <div class="section-label">{{ t('aiConsent.section') }}</div>
+      <label class="ai-toggle-row">
+        <input
+          type="checkbox"
+          :checked="aiEnabled"
+          data-testid="ai-toggle"
+          @change="onToggleAi"
+        />
+        <span>{{ t('aiConsent.toggle') }}</span>
+      </label>
+      <p class="field-hint ai-toggle-hint">
+        {{ aiEnabled ? t('aiConsent.settingsOn') : t('aiConsent.settingsOff') }}
+      </p>
+    </section>
+
+    <!-- Blocked accounts (signed-in non-guests only) -->
+    <BlockedAccounts v-if="!store.isGuest" />
+
+    <!-- Delete account (signed-in non-guests only) -->
+    <section v-if="!store.isGuest" class="settings-card">
+      <div class="section-label">{{ t('deleteAccount.title') }}</div>
+      <p class="delete-section-desc">{{ t('deleteAccount.warning') }}</p>
+      <button
+        type="button"
+        class="btn btn-danger-solid btn-sm"
+        data-testid="delete-account-btn"
+        @click="showDeleteDialog = true"
+      >{{ t('deleteAccount.title') }}</button>
+    </section>
+
     <!-- App info -->
     <section class="settings-card app-info-row">
       <span class="app-name">{{ t('settings.appName') }}</span>
       <span class="app-version">{{ t('settings.appVersion') }}</span>
     </section>
+
+    <DeleteAccountDialog v-if="showDeleteDialog" @close="showDeleteDialog = false" />
 
     <ConfirmDialog
       v-if="confirmState"
@@ -221,10 +255,13 @@ import {
 } from '../api.js'
 import { normalizeUsername, formatUserIdentity } from '../follow.js'
 import { createLatest } from '../latestOnly.js'
+import { aiConsent, setAiConsent } from '../aiConsent.js'
 import { store } from '../store.js'
 import { t, locale, setLocale } from '../i18n.js'
 import { useToast } from '../composables/useToast.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import BlockedAccounts from '../components/BlockedAccounts.vue'
+import DeleteAccountDialog from '../components/DeleteAccountDialog.vue'
 
 const router       = useRouter()
 const toast        = useToast()
@@ -241,8 +278,16 @@ const loadingList   = ref(false)
 const listError     = ref('')
 const followersList = ref([])
 const followingList = ref([])
-const busyUser      = ref('')
-const confirmState  = ref(null)
+const busyUser         = ref('')
+const confirmState     = ref(null)
+const aiEnabled        = ref(aiConsent() === true)
+const showDeleteDialog = ref(false)
+
+function onToggleAi(e) {
+  const checked = Boolean(e.target.checked)
+  setAiConsent(checked)
+  aiEnabled.value = checked
+}
 
 const avatarLetter = computed(() => {
   const name = store.isGuest ? t('common.guest') : store.displayName
@@ -491,6 +536,10 @@ async function doSignOut() {
 .legal-links { display: flex; flex-wrap: wrap; gap: 14px; }
 .legal-link { font-size: 14px; font-weight: 500; color: var(--accent); text-decoration: none; }
 .legal-link:hover { text-decoration: underline; }
+.ai-toggle-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--title); cursor: pointer; }
+.ai-toggle-row input { width: auto; margin: 0; }
+.ai-toggle-hint { margin-top: 8px; line-height: 1.5; }
+.delete-section-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
 .app-name {
   font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 700;
   letter-spacing: 1.5px; color: var(--text-muted);

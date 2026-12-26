@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { t } from './i18n.js'
 import { me } from './api.js'
+import { clearAiConsent } from './aiConsent.js'
 
 const LS = {
   get: (k) => localStorage.getItem(k),
@@ -87,5 +88,6 @@ export const store = reactive({
     this.pendingCreateCard = false
     ;['sphir_token','sphir_uid','sphir_client','sphir_first','sphir_last','sphir_guest','sphir_username']
       .forEach(k => LS.del(k))
+    clearAiConsent()
   }
 })

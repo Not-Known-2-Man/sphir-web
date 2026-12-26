@@ -40,6 +40,20 @@
             <div v-if="alreadyOnSphir" class="sphir-notice">{{ alreadyOnSphirText }}</div>
             <div v-if="filledByAi" class="ai-hint">{{ t('cardModal.filledByAi') }}</div>
 
+            <!-- Inline AI permission card (S4) -->
+            <div v-if="showAiConsent" class="ai-consent-card" data-testid="ai-consent">
+              <div class="ai-consent-title">{{ t('aiConsent.title') }}</div>
+              <p class="ai-consent-body">{{ t('aiConsent.body') }}</p>
+              <div class="ai-consent-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-testid="ai-consent-allow" @click="allowAi">
+                  {{ t('aiConsent.allow') }}
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" data-testid="ai-consent-decline" @click="declineAi">
+                  {{ t('aiConsent.decline') }}
+                </button>
+              </div>
+            </div>
+
             <!-- Image upload / paste -->
             <div class="field">
               <label>{{ t('cardModal.imageLabel') }} <span class="field-hint">{{ t('cardModal.imageHint') }}</span></label>
@@ -183,6 +197,8 @@ import { isCardPrivate, privatePayload } from '../cardPrivacy.js'
 import { CONTENT_KINDS, cardKind, kindPayload } from '../contentKind.js'
 import { store } from '../store.js'
 import { firstLine, mergeScreenshotAI } from '../screenshotAI.js'
+import { aiConsent, setAiConsent } from '../aiConsent.js'
+import { mergeLinkAI } from '../linkAI.js'
 import { MY_CLIPS, destinationPayload } from '../clips.js'
 
 const CARD_TYPES = computed(() => [
@@ -370,6 +386,17 @@ const ocrStage   = ref('')      // 'ocr' | 'ai'
 const ocrMessage = ref('')
 const kindTouched = ref(false)
 let shotRun = 0                 // a late answer for an older screenshot is ignored
+let linkRun = 0                 // a late answer for an older link is ignored
+const showAiConsent = ref(false)
+let pendingLink = null
+let pendingShot = null
+let filledUrl = ''              // the link whose page data is already in the form
+
+function dropPending({ link, shot }) {
+  if (link) pendingLink = null
+  if (shot) pendingShot = null
+  showAiConsent.value = Boolean(pendingLink || pendingShot)
+}
 
 async function runOcr(file) {
   const { recognize } = await import('tesseract.js')
@@ -382,6 +409,7 @@ async function addScreenshot(file) {
   ocrMessage.value = ''
   if (!IMAGE_TYPES.includes(file.type)) { ocrMessage.value = t('cardModal.imageTypeError'); return }
   const run = ++shotRun
+  dropPending({ shot: true })
   if (!selectedTypeKey.value) selectedTypeKey.value = 'media'
   if (step.value === 1) step.value = 2
   ocrBusy.value = true; ocrStage.value = 'ocr'
@@ -393,17 +421,13 @@ async function addScreenshot(file) {
     const ocr = { title: firstLine(text), description: text }
     form.title = ocr.title; form.description = ocr.description
     kindTouched.value = false
-    ocrStage.value = 'ai'
-    let ai = null
-    try { ai = await cardFromText(text) } catch { ai = null }   // AI failure: keep the OCR result
-    if (run !== shotRun) return
-    const merged = mergeScreenshotAI({
-      current: { title: form.title, description: form.description, contentKind: form.contentKind, folderId: form.folderId },
-      ocr, kindTouched: kindTouched.value, ai, collections: allCollections.value,
-    })
-    form.title = merged.title; form.description = merged.description
-    form.contentKind = merged.contentKind; form.folderId = merged.folderId
-    filledByAi.value = ai?.ai === true
+    const consent = aiConsent()
+    if (consent === true) {
+      await completeShotAI(text, ocr, run)
+    } else if (consent === null) {
+      pendingShot = { text, ocr, run }
+      showAiConsent.value = true
+    }
   } catch (e) {
     if (run === shotRun) ocrMessage.value = t('cardModal.screenshotErr', { error: e?.message || 'unknown error' })
   } finally {
@@ -469,13 +493,94 @@ function pickType(key) {
   step.value = 2
 }
 
+async function completeShotAI(text, ocr, run) {
+  if (aiConsent() !== true || run !== shotRun) return
+  ocrBusy.value = true; ocrStage.value = 'ai'
+  let ai = null
+  try { ai = await cardFromText(text) } catch { ai = null }   // AI failure: keep the OCR result
+  if (run !== shotRun) return
+  const merged = mergeScreenshotAI({
+    current: { title: form.title, description: form.description, contentKind: form.contentKind, folderId: form.folderId },
+    ocr, kindTouched: kindTouched.value, ai, collections: allCollections.value,
+  })
+  form.title = merged.title; form.description = merged.description
+  form.contentKind = merged.contentKind; form.folderId = merged.folderId
+  filledByAi.value = ai?.ai === true
+  ocrBusy.value = false; ocrStage.value = ''
+}
+
+async function completeLinkAI(link) {
+  if (aiConsent() !== true) return
+  if (link.run !== linkRun || form.website.trim() !== link.url) return
+  fetching.value = true
+  try {
+    const data = await previewUrl(link.url, { ai: true })
+    if (!data || link.run !== linkRun || form.website.trim() !== link.url) return
+    const merged = mergeLinkAI({
+      current: {
+        title: form.title,
+        description: form.description,
+        price: form.price,
+        type: selectedTypeKey.value,
+        contentKind: form.contentKind,
+        folderId: form.folderId,
+      },
+      filled: link.filled,
+      kindTouched: kindTouched.value,
+      ai: data,
+      collections: allCollections.value,
+      types: CARD_TYPES.value.map(x => x.key),
+      keepFolder: link.keepFolder,
+    })
+    form.title = merged.title
+    form.description = merged.description
+    form.price = merged.price
+    selectedTypeKey.value = merged.type
+    form.contentKind = merged.contentKind
+    form.folderId = merged.folderId
+    if (data.ai === true) filledByAi.value = true
+  } catch {
+    // Keep page data silently if AI completion fails.
+  } finally {
+    if (link.run === linkRun) fetching.value = false
+  }
+}
+
+async function allowAi() {
+  setAiConsent(true)
+  const link = pendingLink
+  const shot = pendingShot
+  dropPending({ link: true, shot: true })
+  await Promise.all([
+    link ? completeLinkAI(link) : Promise.resolve(),
+    shot ? completeShotAI(shot.text, shot.ocr, shot.run) : Promise.resolve(),
+  ])
+}
+
+function declineAi() {
+  setAiConsent(false)
+  dropPending({ link: true, shot: true })
+}
+
 async function fetchMeta() {
   alreadyOnSphir.value = null; filledByAi.value = false
-  if (!form.website?.trim()) return
+  const url = form.website?.trim()
+  if (!url) return
+  const run = ++linkRun
+  filledUrl = ''
+  dropPending({ link: true })
   fetching.value = true; fetchError.value = ''
   try {
-    const data = await previewUrl(form.website.trim())
+    const allowAiNow = !isEdit.value && aiConsent() === true
+    const data = await previewUrl(url, { ai: allowAiNow })
+    if (run !== linkRun) return
     if (!data) throw new Error(t('cardModal.fetchMetaError'))
+    filledUrl = url
+
+    const hadTitle = Boolean(form.title)
+    const hadDesc  = Boolean(form.description)
+    const hadPrice = Boolean(form.price.trim())
+
     if (data.title       && !form.title)       form.title       = data.title
     if (data.description && !form.description) form.description = data.description
     if (data.image)                            form.image       = data.image
@@ -508,15 +613,36 @@ async function fetchMeta() {
         for (const tTag of incoming) if (!lower.has(String(tTag).toLowerCase())) { have.push(String(tTag)); lower.add(String(tTag).toLowerCase()) }
         form.tagsRaw = have.join(', ')
       }
+
+      if (aiConsent() === null && !data.already_on_sphir?.title) {
+        pendingLink = {
+          url,
+          run,
+          filled: {
+            title: hadTitle ? null : form.title,
+            description: hadDesc ? null : form.description,
+            price: hadPrice ? null : form.price,
+            type: selectedTypeKey.value,
+          },
+          keepFolder: form.folderId === MY_CLIPS,
+        }
+        showAiConsent.value = true
+      }
     }
   } catch {
-    fetchError.value = t('cardModal.fetchMetaError')
-    toastError(t('cardModal.fetchMetaToast'))
-  } finally { fetching.value = false }
+    if (run === linkRun) {
+      fetchError.value = t('cardModal.fetchMetaError')
+      toastError(t('cardModal.fetchMetaToast'))
+    }
+  } finally {
+    if (run === linkRun) fetching.value = false
+  }
 }
 
 function onUrlBlur() {
-  if (form.website?.trim() && !fetching.value) fetchMeta()
+  // Leaving the field without a new link must not ask for the same page again.
+  const url = form.website?.trim()
+  if (url && url !== filledUrl && !fetching.value) fetchMeta()
 }
 
 function onUrlPaste(e) {
@@ -647,6 +773,30 @@ async function save() {
   background: var(--surface); color: var(--text); font-weight: 500;
 }
 .ai-hint { color: var(--text-muted); }
+
+.ai-consent-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.ai-consent-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--title);
+  margin-bottom: 6px;
+}
+.ai-consent-body {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.ai-consent-actions {
+  display: flex;
+  gap: 8px;
+}
 
 /* Image preview */
 .preview-thumb-wrap {

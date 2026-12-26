@@ -51,6 +51,12 @@ too (the dialog names it). The public page shows only what others may see (unloc
 collections), the owner as "Shared by Saul D.", and "Join Sphir". Making the item private again breaks
 the link.
 
+### Safety & AI permission
+
+- **Report & Block**: Signed-in non-guests can report profiles (including "User not found"), collections, and cards, and block users from their profile. Blocked accounts can be viewed, unblocked, or reported in Settings.
+- **Delete account**: Signed-in non-guests can permanently delete their account from Settings after entering their current password.
+- **AI permission**: New-card link previews and screenshot OCR ask for per-account consent in `CardModal` before sending data to AI (`sphir_ai_consent`), and can be toggled in Settings.
+
 ## API endpoints used
 
 | Method | Path | Purpose |
@@ -61,6 +67,12 @@ the link.
 | `GET` | `/api/v1/clips` | List the user's temporary clips |
 | `POST` | `/api/v1/share` | Get (or create) an item's share token; optionally make it public |
 | `GET` | `/api/v1/public/:token` | Public share page data (no auth) |
+| `POST` | `/api/v1/reports` | Report a user, collection, or card |
+| `GET` | `/api/v1/blocks` | List blocked accounts |
+| `POST` | `/api/v1/blocks` | Block a user by username |
+| `DELETE` | `/api/v1/blocks/:username` | Unblock a user |
+| `DELETE` | `/api/v1/auth` | Delete the current account (requires password) |
+| `GET` | `/api/v1/preview` | Preview a URL (`ai=false` skips AI until consented) |
 
 Auth token is stored in `localStorage` (`sphir_token` + `sphir_uid`) and sent as `Authorization: Bearer <token>` + `uid: <uid>` on every authenticated request.
 

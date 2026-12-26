@@ -1,4 +1,5 @@
 import { t } from './i18n.js'
+import { reportPayload } from './safety.js'
 
 const BASE = '/api/v1'
 
@@ -126,9 +127,10 @@ export const cardFromText = (text) =>
 // Preview: GET /api/v1/preview?url=... → { url, title, description, image, type, tags, price, site, published }
 // Newer: already_on_sphir (null | {count,title,image,price}), ai (bool), suggested_collection_id (int|null)
 // (older API: only title/description/image — callers must tolerate missing fields)
-export async function previewUrl(url) {
+export async function previewUrl(url, { ai = false } = {}) {
   try {
-    return await req('/preview', { query: { url } })
+    const query = ai === true ? { url } : { url, ai: 'false' }
+    return await req('/preview', { query })
   } catch {
     return null
   }
@@ -189,3 +191,22 @@ export const userProfile = (username, { offset, limit } = {}) => {
 
 export const userCollection = (username, id) =>
   req(`/users/${encodeURIComponent(username)}/collections/${encodeURIComponent(id)}`)
+
+// ── Safety & Account Deletion ────────────────────────────────────────────────
+
+export const blockUser = (username) =>
+  req('/blocks', { method: 'POST', body: { username } })
+
+export const unblockUser = (username) =>
+  req(`/blocks/${encodeURIComponent(username)}`, { method: 'DELETE' })
+
+export async function blockedUsers() {
+  const data = await req('/blocks')
+  return Array.isArray(data) ? data : []
+}
+
+export const reportContent = (target, reason, details) =>
+  req('/reports', { method: 'POST', body: reportPayload(target, reason, details) })
+
+export const deleteAccount = (password) =>
+  req('/auth', { method: 'DELETE', body: { password } })
