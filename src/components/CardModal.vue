@@ -390,12 +390,19 @@ let linkRun = 0                 // a late answer for an older link is ignored
 const showAiConsent = ref(false)
 let pendingLink = null
 let pendingShot = null
+let askedUid = null             // the account the AI question was shown to
+let pageFilled = {}             // text the last page put in the form
 let filledUrl = ''              // the link whose page data is already in the form
 
 function dropPending({ link, shot }) {
   if (link) pendingLink = null
   if (shot) pendingShot = null
   showAiConsent.value = Boolean(pendingLink || pendingShot)
+}
+
+function askAi() {
+  askedUid = localStorage.getItem('sphir_uid')
+  showAiConsent.value = true
 }
 
 async function runOcr(file) {
@@ -423,10 +430,10 @@ async function addScreenshot(file) {
     kindTouched.value = false
     const consent = aiConsent()
     if (consent === true) {
-      await completeShotAI(text, ocr, run)
+      await completeShotAI({ text, ocr, run, folderId: form.folderId })
     } else if (consent === null) {
-      pendingShot = { text, ocr, run }
-      showAiConsent.value = true
+      pendingShot = { text, ocr, run, folderId: form.folderId }
+      askAi()
     }
   } catch (e) {
     if (run === shotRun) ocrMessage.value = t('cardModal.screenshotErr', { error: e?.message || 'unknown error' })
@@ -493,7 +500,7 @@ function pickType(key) {
   step.value = 2
 }
 
-async function completeShotAI(text, ocr, run) {
+async function completeShotAI({ text, ocr, run, folderId }) {
   if (aiConsent() !== true || run !== shotRun) return
   ocrBusy.value = true; ocrStage.value = 'ai'
   let ai = null
@@ -502,6 +509,7 @@ async function completeShotAI(text, ocr, run) {
   const merged = mergeScreenshotAI({
     current: { title: form.title, description: form.description, contentKind: form.contentKind, folderId: form.folderId },
     ocr, kindTouched: kindTouched.value, ai, collections: allCollections.value,
+    keepFolder: form.folderId !== folderId,
   })
   form.title = merged.title; form.description = merged.description
   form.contentKind = merged.contentKind; form.folderId = merged.folderId
@@ -530,7 +538,7 @@ async function completeLinkAI(link) {
       ai: data,
       collections: allCollections.value,
       types: CARD_TYPES.value.map(x => x.key),
-      keepFolder: link.keepFolder,
+      keepFolder: form.folderId === MY_CLIPS || form.folderId !== link.folderId,
     })
     form.title = merged.title
     form.description = merged.description
@@ -546,18 +554,27 @@ async function completeLinkAI(link) {
   }
 }
 
+// Another tab may have signed in as someone else: this answer is not theirs.
+function askedAccountLeft() {
+  if (localStorage.getItem('sphir_uid') === askedUid) return false
+  dropPending({ link: true, shot: true })
+  return true
+}
+
 async function allowAi() {
+  if (askedAccountLeft()) return
   setAiConsent(true)
   const link = pendingLink
   const shot = pendingShot
   dropPending({ link: true, shot: true })
   await Promise.all([
     link ? completeLinkAI(link) : Promise.resolve(),
-    shot ? completeShotAI(shot.text, shot.ocr, shot.run) : Promise.resolve(),
+    shot ? completeShotAI(shot) : Promise.resolve(),
   ])
 }
 
 function declineAi() {
+  if (askedAccountLeft()) return
   setAiConsent(false)
   dropPending({ link: true, shot: true })
 }
@@ -565,10 +582,13 @@ function declineAi() {
 async function fetchMeta() {
   alreadyOnSphir.value = null; filledByAi.value = false
   const url = form.website?.trim()
-  if (!url) return
   const run = ++linkRun
   filledUrl = ''
-  dropPending({ link: true })
+  if (!url) { dropPending({ link: true }); fetching.value = false; return }
+  // The question stays on screen while a new link loads, so a click on it is not lost.
+  pendingLink = null
+  const folderBefore = form.folderId
+  let link = null
   fetching.value = true; fetchError.value = ''
   try {
     const allowAiNow = !isEdit.value && aiConsent() === true
@@ -577,9 +597,11 @@ async function fetchMeta() {
     if (!data) throw new Error(t('cardModal.fetchMetaError'))
     filledUrl = url
 
-    const hadTitle = Boolean(form.title)
-    const hadDesc  = Boolean(form.description)
-    const hadPrice = Boolean(form.price.trim())
+    // Text the user wrote; what an earlier fetch filled in does not count.
+    const isUsers  = (field) => Boolean(form[field].trim()) && form[field] !== pageFilled[field]
+    const hadTitle = isUsers('title')
+    const hadDesc  = isUsers('description')
+    const hadPrice = isUsers('price')
 
     if (data.title       && !form.title)       form.title       = data.title
     if (data.description && !form.description) form.description = data.description
@@ -603,7 +625,7 @@ async function fetchMeta() {
       }
       filledByAi.value = data.ai === true
       const sid = data.suggested_collection_id
-      if (sid != null && form.folderId !== MY_CLIPS && allCollections.value.some(c => String(c.id) === String(sid))) {
+      if (sid != null && form.folderId !== MY_CLIPS && form.folderId === folderBefore && allCollections.value.some(c => String(c.id) === String(sid))) {
         form.folderId = String(sid)
       }
       const incoming = (Array.isArray(data.tags) ? data.tags : []).filter(tTag => tTag && !String(tTag).startsWith('_'))
@@ -614,19 +636,19 @@ async function fetchMeta() {
         form.tagsRaw = have.join(', ')
       }
 
-      if (aiConsent() === null && !data.already_on_sphir?.title) {
-        pendingLink = {
+      pageFilled = {
+        title: hadTitle ? null : form.title,
+        description: hadDesc ? null : form.description,
+        price: hadPrice ? null : form.price,
+      }
+      if (!allowAiNow && aiConsent() !== false && !data.already_on_sphir?.title && form.website.trim() === url) {
+        link = {
           url,
           run,
-          filled: {
-            title: hadTitle ? null : form.title,
-            description: hadDesc ? null : form.description,
-            price: hadPrice ? null : form.price,
-            type: selectedTypeKey.value,
-          },
-          keepFolder: form.folderId === MY_CLIPS,
+          filled: { ...pageFilled, type: selectedTypeKey.value },
+          folderId: form.folderId,
         }
-        showAiConsent.value = true
+        if (aiConsent() === null) { pendingLink = link; askAi() }
       }
     }
   } catch {
@@ -635,14 +657,16 @@ async function fetchMeta() {
       toastError(t('cardModal.fetchMetaToast'))
     }
   } finally {
-    if (run === linkRun) fetching.value = false
+    if (run === linkRun) { fetching.value = false; dropPending({}) }
   }
+  // Allowed while the page was loading: complete it now.
+  if (link && run === linkRun && !pendingLink) await completeLinkAI(link)
 }
 
 function onUrlBlur() {
   // Leaving the field without a new link must not ask for the same page again.
-  const url = form.website?.trim()
-  if (url && url !== filledUrl && !fetching.value) fetchMeta()
+  const url = form.website?.trim() ?? ''
+  if (url !== filledUrl && !fetching.value) fetchMeta()
 }
 
 function onUrlPaste(e) {
