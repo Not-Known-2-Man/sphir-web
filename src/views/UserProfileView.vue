@@ -11,6 +11,14 @@
 
     <div v-else-if="notFound" class="error-page" data-testid="profile-not-found">
       <p>{{ t('profile.notFound') }}</p>
+      <button
+        v-if="canReportRouteUser"
+        type="button"
+        class="btn btn-ghost btn-sm"
+        style="margin-top:14px"
+        data-testid="profile-report-btn"
+        @click="openReport(false)"
+      >{{ t('report.action') }}</button>
     </div>
 
     <div v-else-if="error" class="error-page">
@@ -32,7 +40,7 @@
           </div>
         </div>
 
-        <div v-if="buttonState !== 'self' && !store.isGuest" class="profile-actions">
+        <div v-if="buttonState !== 'self' && store.isLoggedIn && !store.isGuest" class="profile-actions">
           <div v-if="!store.username" class="username-needed">
             <span>{{ t('settings.usernameRequired') }}</span>
             <router-link to="/settings" class="btn btn-primary btn-sm">{{ t('settings.goToSettings') }}</router-link>
@@ -49,6 +57,18 @@
             <span v-if="busyFollow" class="spinner" :class="{ 'spinner-muted': buttonState !== 'follow' }"></span>
             <span v-else>{{ buttonLabel }}</span>
           </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            data-testid="profile-report-btn"
+            @click="openReport(true)"
+          >{{ t('report.action') }}</button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            data-testid="profile-block-btn"
+            @click="confirmingBlock = true"
+          >{{ t('block.action') }}</button>
         </div>
       </section>
 
@@ -98,20 +118,42 @@
       @confirm="doUnfollow"
       @cancel="confirmingUnfollow = false"
     />
+
+    <ConfirmDialog
+      v-if="confirmingBlock && profile"
+      :message="t('block.confirm', { username: profile.username })"
+      :sub="t('block.explain')"
+      :confirm-text="t('block.action')"
+      icon="🚫"
+      :loading="busyBlock"
+      @confirm="doBlock"
+      @cancel="confirmingBlock = false"
+    />
+
+    <ReportDialog
+      v-if="reportState"
+      :target="reportState.target"
+      :offers-block="reportState.offersBlock"
+      @close="reportState = null"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { userProfile, follow, unfollow } from '../api.js'
+import { useRoute, useRouter } from 'vue-router'
+import { userProfile, follow, unfollow, blockUser } from '../api.js'
 import { followButtonState, appendProfilePage, formatUserIdentity } from '../follow.js'
 import { createLatest } from '../latestOnly.js'
 import { store } from '../store.js'
 import { t } from '../i18n.js'
+import { useToast } from '../composables/useToast.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import ReportDialog from '../components/ReportDialog.vue'
 
-const route = useRoute()
+const route  = useRoute()
+const router = useRouter()
+const toast  = useToast()
 
 const profile            = ref(null)
 const loading            = ref(true)
@@ -121,6 +163,15 @@ const error              = ref('')
 const actionError        = ref('')
 const busyFollow         = ref(false)
 const confirmingUnfollow = ref(false)
+const confirmingBlock    = ref(false)
+const busyBlock          = ref(false)
+const reportState        = ref(null)
+
+const routeUsername = computed(() => String(route.params.username || '').replace(/^@/, ''))
+const canReportRouteUser = computed(() => {
+  if (!store.isLoggedIn || store.isGuest || !routeUsername.value) return false
+  return routeUsername.value.toLowerCase() !== (store.username || '').toLowerCase()
+})
 
 const profileIdentity = computed(() => formatUserIdentity(profile.value))
 const buttonState = computed(() => followButtonState(profile.value?.follow_status))
@@ -219,6 +270,36 @@ async function doUnfollow() {
     actionError.value = e.message
   } finally {
     busyFollow.value = false
+  }
+}
+
+function openReport(offersBlock) {
+  const uname = profile.value?.username || routeUsername.value
+  if (!uname) return
+  reportState.value = {
+    target: { username: uname, label: `@${uname}` },
+    offersBlock,
+  }
+}
+
+async function doBlock() {
+  if (!profile.value || busyBlock.value) return
+  busyBlock.value = true
+  actionError.value = ''
+  // The user may open another page while this is sent.
+  const { username } = profile.value
+  const { path } = route
+  try {
+    await blockUser(username)
+    confirmingBlock.value = false
+    toast.success(t('block.done', { username }))
+    if (route.path === path) router.push('/people')
+  } catch (e) {
+    confirmingBlock.value = false
+    if (route.path === path) actionError.value = e.message
+    else toast.error(e.message)
+  } finally {
+    busyBlock.value = false
   }
 }
 </script>

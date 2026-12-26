@@ -5,7 +5,7 @@ export const LEGAL_PAGES = {
   en: {
     privacy: {
       title: 'Privacy Policy',
-      updated: 'Effective December 24, 2026',
+      updated: 'Effective December 26, 2026',
       sections: [
         {
           heading: 'What we store',
@@ -32,7 +32,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'AI features and link previews',
           paragraphs: [
-            'Sphir uses Claude, by Anthropic, to suggest a title, description, type, and collection. For links, the page’s address and text are sent; for screenshots on the website, only the text found in the image is sent, not the image itself. In the iPhone app, a photo itself is sent only if you allow it, and the app asks before using AI at all.',
+            'Sphir uses Claude, by Anthropic, to suggest a title, description, type, and collection. Sphir asks before using AI for the first time, in the iPhone app and on the website, and choosing "No AI" sends nothing; you can change this in Settings. For links, the page’s address and text are sent; for screenshots on the website, only the text found in the image is sent, not the image itself. In the iPhone app, a photo itself is sent only if you allow it.',
             'The names of your collections are sent as well so AI can suggest where to file the card. Your name, email address, and password are never sent to AI.',
             'When you save a link, the Sphir server requests the page to build its preview.',
           ],
@@ -47,7 +47,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'Deleting your data',
           paragraphs: [
-            `You can delete cards and collections at any time. To delete your account and all its data, use Settings → Delete Account in the iPhone app, or write to ${SUPPORT_EMAIL}.`,
+            `You can delete cards and collections at any time. To delete your account and all its data, use Settings → Delete Account in the iPhone app or on the website, or write to ${SUPPORT_EMAIL}.`,
           ],
         },
         {
@@ -88,13 +88,13 @@ export const LEGAL_PAGES = {
         {
           heading: 'What is sent to AI',
           paragraphs: [
-            'Sphir uses Claude by Anthropic to suggest titles, descriptions, types, and collections. For links, the address and page text are sent; on the website, screenshots send only extracted text. On iPhone, the app asks before using AI at all, and photos are sent only if you allow it. Collection names are included, while your name, email, and password are never sent.',
+            'Sphir uses Claude by Anthropic to suggest titles, descriptions, types, and collections. Sphir asks before using AI for the first time, in the iPhone app and on the website, and choosing "No AI" sends nothing; you can change this in Settings. For links, the address and page text are sent; on the website, screenshots send only extracted text. In the iPhone app, photos are sent only if you allow it. Collection names are included, while your name, email, and password are never sent.',
           ],
         },
         {
           heading: 'Reporting content or blocking someone',
           paragraphs: [
-            `You can report content or block a user from their profile in the iPhone app, or by writing to ${SUPPORT_EMAIL}.`,
+            `You can report content or block a user from their profile in the iPhone app or on the website, or by writing to ${SUPPORT_EMAIL}.`,
           ],
         },
         {
@@ -106,7 +106,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'Deleting your account',
           paragraphs: [
-            `Open Settings → Delete Account in the iPhone app, or write to ${SUPPORT_EMAIL} from your account’s email address.`,
+            `Open Settings → Delete Account in the iPhone app or on the website, or write to ${SUPPORT_EMAIL} from your account’s email address.`,
           ],
         },
         {
@@ -162,7 +162,7 @@ export const LEGAL_PAGES = {
   es: {
     privacy: {
       title: 'Política de privacidad',
-      updated: 'Vigente desde el 24 de diciembre de 2026',
+      updated: 'Vigente desde el 26 de diciembre de 2026',
       sections: [
         {
           heading: 'Qué guardamos',
@@ -189,7 +189,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'Funciones de IA y vistas previas de enlaces',
           paragraphs: [
-            'Sphir usa Claude, de Anthropic, para sugerir título, descripción, tipo y colección. Para enlaces se envía la dirección y el texto de la página; para capturas en el sitio web, solo el texto encontrado en la imagen, no la imagen. En la app de iPhone la foto solo se envía si tú lo permites, y la app pregunta antes de usar la IA.',
+            'Sphir usa Claude, de Anthropic, para sugerir título, descripción, tipo y colección. Sphir pregunta antes de usar la IA por primera vez, en la app de iPhone y en el sitio web, y elegir "Sin IA" no envía nada; puedes cambiarlo en Configuración. Para enlaces se envía la dirección y el texto de la página; para capturas en el sitio web, solo el texto encontrado en la imagen, no la imagen. En la app de iPhone la foto solo se envía si tú lo permites.',
             'También se envían los nombres de tus colecciones para sugerir dónde guardarla. Tu nombre, correo electrónico y contraseña nunca se envían.',
             'Cuando guardas un enlace, el servidor de Sphir solicita la página para armar su vista previa.',
           ],
@@ -204,7 +204,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'Cómo eliminar tus datos',
           paragraphs: [
-            `Puedes eliminar tarjetas y colecciones en cualquier momento. Para eliminar tu cuenta y todos sus datos, ve a Configuración → Eliminar cuenta en la app de iPhone, o escribe a ${SUPPORT_EMAIL}.`,
+            `Puedes eliminar tarjetas y colecciones en cualquier momento. Para eliminar tu cuenta y todos sus datos, ve a Configuración → Eliminar cuenta en la app de iPhone o en el sitio web, o escribe a ${SUPPORT_EMAIL}.`,
           ],
         },
         {
@@ -245,13 +245,13 @@ export const LEGAL_PAGES = {
         {
           heading: 'Qué se envía a la IA',
           paragraphs: [
-            'Sphir usa Claude de Anthropic para sugerir títulos, descripciones, tipos y colecciones. En enlaces se envía la dirección y el texto de la página; en la web, las capturas envían solo el texto extraído. En iPhone, la app pregunta antes de usar IA y solo envía fotos si lo permites. Se incluyen los nombres de tus colecciones; tu nombre, correo y contraseña nunca se envían.',
+            'Sphir usa Claude de Anthropic para sugerir títulos, descripciones, tipos y colecciones. Sphir pregunta antes de usar la IA por primera vez, en la app de iPhone y en el sitio web, y elegir "Sin IA" no envía nada; puedes cambiarlo en Configuración. En enlaces se envía la dirección y el texto de la página; en la web, las capturas envían solo el texto extraído. En la app de iPhone solo se envían fotos si lo permites. Se incluyen los nombres de tus colecciones; tu nombre, correo y contraseña nunca se envían.',
           ],
         },
         {
           heading: 'Reportar contenido o bloquear a alguien',
           paragraphs: [
-            `Puedes reportar contenido o bloquear a una persona desde su perfil en la app de iPhone, o escribiendo a ${SUPPORT_EMAIL}.`,
+            `Puedes reportar contenido o bloquear a una persona desde su perfil en la app de iPhone o en el sitio web, o escribiendo a ${SUPPORT_EMAIL}.`,
           ],
         },
         {
@@ -263,7 +263,7 @@ export const LEGAL_PAGES = {
         {
           heading: 'Cómo eliminar tu cuenta',
           paragraphs: [
-            `Ve a Configuración → Eliminar cuenta en la app de iPhone, o escribe a ${SUPPORT_EMAIL} desde el correo de tu cuenta.`,
+            `Ve a Configuración → Eliminar cuenta en la app de iPhone o en el sitio web, o escribe a ${SUPPORT_EMAIL} desde el correo de tu cuenta.`,
           ],
         },
         {

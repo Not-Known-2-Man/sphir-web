@@ -11,8 +11,9 @@ export function firstLine(text) {
 // current: { title, description, contentKind, folderId } as in the form now
 // ocr:     { title, description } as filled right after OCR
 // kindTouched: the user changed the kind select since OCR ("None" counts)
+// keepFolder: the user chose a collection since OCR
 // Returns the new { title, description, contentKind, folderId }.
-export function mergeScreenshotAI({ current, ocr, kindTouched, ai, collections }) {
+export function mergeScreenshotAI({ current, ocr, kindTouched, ai, collections, keepFolder = false }) {
   const out = { ...current }
   if (!ai || ai.ai !== true) return out
   const aiTitle = typeof ai.title === 'string' ? ai.title.trim() : ''
@@ -21,6 +22,6 @@ export function mergeScreenshotAI({ current, ocr, kindTouched, ai, collections }
   if (aiDesc && current.description === ocr.description) out.description = aiDesc
   if (!kindTouched && CONTENT_KINDS.includes(ai.content_kind)) out.contentKind = ai.content_kind
   const sid = ai.suggested_collection_id
-  if (sid != null && (collections || []).some(c => String(c.id) === String(sid))) out.folderId = String(sid)
+  if (!keepFolder && sid != null && (collections || []).some(c => String(c.id) === String(sid))) out.folderId = String(sid)
   return out
 }

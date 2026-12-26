@@ -51,6 +51,10 @@ describe('mergeScreenshotAI', () => {
     assert.equal(run({ ai: { ...base().ai, content_kind: 'nonsense' } }).contentKind, '')
     assert.equal(run({ ai: { ...base().ai, content_kind: null } }).contentKind, '')
   })
+  it('keeps a collection the user chose since OCR', () => {
+    assert.equal(run({ keepFolder: true }).folderId, '1')
+  })
+
   it('suggested collection applies only when it exists', () => {
     assert.equal(run({ ai: { ...base().ai, suggested_collection_id: 99 } }).folderId, '1')
     assert.equal(run({ ai: { ...base().ai, suggested_collection_id: null } }).folderId, '1')
